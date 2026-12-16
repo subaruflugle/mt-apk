@@ -1,7 +1,7 @@
 name: Build and release
 on:
   push:
-    branches: [main]
+    branches: [ui-check]
   workflow_dispatch:
 permissions:
   contents: write
@@ -47,17 +47,8 @@ jobs:
           api-level: 30
           arch: x86_64
           script: bash test/device.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screens
-          path: screens
-          if-no-files-found: ignore
-      - name: Release
-        if: env.HAS_KEY == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Screens
         run: |
-          cp build/mt-apk.apk mt-apk.apk
-          gh release create "build-$BUILD_VERSION_CODE" mt-apk.apk --latest --target "$GITHUB_SHA" \
-            --title "MT APK $BUILD_VERSION_NAME" --notes "الإصدار $BUILD_VERSION_NAME"
+          git config user.name subaruflugle
+          git config user.email 340371843+subaruflugle@users.noreply.github.com
+          git add -f screens && git commit -qm screens && git push -q origin HEAD:ui-check
