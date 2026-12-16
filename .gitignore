@@ -1,0 +1,4 @@
+build/
+screens/
+*.p12
+*.jks
