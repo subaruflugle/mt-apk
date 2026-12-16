@@ -18,6 +18,7 @@ sleep 5; adb exec-out screencap -p > screens/builder.png
 adb shell pidof com.mtapk.builder
 adb shell am instrument -w com.mtapk.devicetest/com.mtapk.builder.DeviceTest | tee $D/result.txt
 grep -q GENERATED $D/result.txt
+adb root; adb wait-for-device
 adb pull /sdcard/Android/data/com.mtapk.builder/files/sample.apk $D/sample.apk
 adb install $D/sample.apk
 adb logcat -c
