@@ -2,19 +2,16 @@ package com.mtapk.builder;
 
 import android.app.Activity;
 import android.app.Instrumentation;
-import android.graphics.Bitmap;
+import android.content.Intent;
 import android.os.Bundle;
+import android.webkit.ValueCallback;
 
-import com.mtapk.core.ApkPackager;
-import com.mtapk.core.ApkSignerV2;
-import com.mtapk.core.Spec;
-
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.InputStream;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
-/** Runs inside the MT APK app on a device: generates an app exactly like the build button does. */
+/** Runs inside MT APK on a device: fills the real form, presses build and keeps the APK. */
 public class DeviceTest extends Instrumentation {
     @Override
     public void onCreate(Bundle arguments) {
@@ -26,23 +23,21 @@ public class DeviceTest extends Instrumentation {
     public void onStart() {
         Bundle result = new Bundle();
         try {
-            Spec spec = new Spec();
-            spec.appName = "تجربة HTML";
-            spec.packageName = "com.example.devicesample";
-            spec.versionName = "1.0";
-            spec.html = "<meta charset=utf-8><h1 style='font-size:48px'>يعمل ✅ MT APK</h1>".getBytes("UTF-8");
-            Bitmap icon = Bitmap.createBitmap(432, 432, Bitmap.Config.ARGB_8888);
-            icon.eraseColor(0xffc0392b);
-            ByteArrayOutputStream png = new ByteArrayOutputStream();
-            icon.compress(Bitmap.CompressFormat.PNG, 100, png);
-            spec.iconPng = png.toByteArray();
-            InputStream in = getTargetContext().getAssets().open("template.apk");
-            byte[] template = ApkPackager.readAll(in);
-            in.close();
-            Keys keys = Keys.load(getTargetContext());
-            keys = Keys.load(getTargetContext()); // second time reads the saved key
+            MainActivity activity = (MainActivity) startActivitySync(new Intent(getTargetContext(), MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            waitFor(activity, "typeof applySettings", "\"function\"");
+            js(activity, "navigateTo('screen-html');"
+                    + "htmlFile={name:'a.html',base64:btoa(unescape(encodeURIComponent("
+                    + "\"<meta charset=utf-8><h1 style='font-size:48px'>يعمل ✅ MT APK</h1>\")))};"
+                    + "document.getElementById('html-name').value='تجربة HTML';"
+                    + "document.getElementById('html-pkg').value='com.example.devicesample';"
+                    + "var i=new Image();i.onload=function(){setIconImage('html',i)};i.src='logo.png';");
+            waitFor(activity, "!!icons.html.image", "true");
+            js(activity, "document.querySelector('[data-build=html]').click()");
+            waitFor(activity, "document.getElementById('dialog-actions').classList.contains('hidden')", "false");
+            if (activity.apk == null) throw new AssertionError("no apk");
             FileOutputStream out = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), "sample.apk"));
-            out.write(ApkSignerV2.sign(ApkPackager.build(template, spec), keys.key, keys.cert));
+            out.write(activity.apk);
             out.close();
             result.putString("stream", "GENERATED");
             finish(Activity.RESULT_OK, result);
@@ -50,5 +45,32 @@ public class DeviceTest extends Instrumentation {
             result.putString("stream", "FAILED " + android.util.Log.getStackTraceString(t));
             finish(Activity.RESULT_CANCELED, result);
         }
+    }
+
+    private String js(final MainActivity activity, final String script) throws InterruptedException {
+        final String[] value = new String[1];
+        final CountDownLatch done = new CountDownLatch(1);
+        runOnMainSync(new Runnable() {
+            @Override
+            public void run() {
+                activity.web.evaluateJavascript(script, new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String v) {
+                        value[0] = v;
+                        done.countDown();
+                    }
+                });
+            }
+        });
+        if (!done.await(20, TimeUnit.SECONDS)) throw new AssertionError("page did not answer");
+        return value[0];
+    }
+
+    private void waitFor(MainActivity activity, String script, String expected) throws InterruptedException {
+        for (int i = 0; i < 100; i++) {
+            if (expected.equals(js(activity, script))) return;
+            Thread.sleep(300);
+        }
+        throw new AssertionError("timeout: " + script);
     }
 }

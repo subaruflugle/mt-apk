@@ -16,17 +16,17 @@ public class Spec {
     public byte[] html;
     public byte[] iconPng;
 
-    /** Returns null when valid, otherwise an Arabic message. */
+    /** Returns null when valid, otherwise an error key (translated by the interface). */
     public String validate() {
-        if (appName == null || appName.trim().isEmpty()) return "اكتب اسم التطبيق";
+        if (appName == null || appName.trim().isEmpty()) return "err_name";
         if (packageName == null || packageName.length() > 150
                 || !packageName.matches("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+"))
-            return "اسم الحزمة غير صحيح، مثال: com.example.app";
-        if (versionName == null || versionName.trim().isEmpty()) return "اكتب رقم الإصدار";
-        if (versionCode < 1) return "كود الإصدار لازم يكون 1 أو أكثر";
-        if (html == null && (url == null || !url.matches("(?i)https?://[^\\s/]+\\S*"))) return "اكتب رابط موقع صحيح";
-        if (html != null && html.length == 0) return "ملف HTML فارغ";
-        if (iconPng == null) return "اختر صورة التطبيق";
+            return "err_package";
+        if (versionName == null || versionName.trim().isEmpty()) return "err_version";
+        if (versionCode < 1) return "err_code";
+        if (html == null && (url == null || !url.matches("(?i)https?://[^\\s/]+\\S*"))) return "err_url";
+        if (html != null && html.length == 0) return "err_html";
+        if (iconPng == null) return "err_icon";
         return null;
     }
 }

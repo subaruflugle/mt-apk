@@ -1,0 +1,115 @@
+@font-face{font-family:Tajawal;font-weight:400;font-display:swap;src:url(fonts/tajawal-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:400;font-display:swap;src:url(fonts/tajawal-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Tajawal;font-weight:500;font-display:swap;src:url(fonts/tajawal-arabic-500-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:500;font-display:swap;src:url(fonts/tajawal-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Tajawal;font-weight:700;font-display:swap;src:url(fonts/tajawal-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:700;font-display:swap;src:url(fonts/tajawal-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Tajawal;font-weight:800;font-display:swap;src:url(fonts/tajawal-arabic-800-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:800;font-display:swap;src:url(fonts/tajawal-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:'JetBrains Mono';font-weight:400 600;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+        /* تحسينات التمرير والحركة الناعمة لتجربة تطبيق أندرويد أصلي */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: rgb(var(--obsidian));
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* إخفاء شريط التمرير مع إبقاء التمرير سلساً */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* حركات الانتقال بين الشاشات */
+        .screen-view {
+            display: none;
+            animation: slideUpFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .screen-view.active {
+            display: flex;
+        }
+
+        @keyframes slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* شبكة خلفية خفيفة لمعاينة الأيقونة */
+        .checkerboard-bg {
+            background-color: rgb(var(--card));
+            background-image: 
+                linear-gradient(45deg, rgb(var(--border)) 25%, transparent 25%), 
+                linear-gradient(-45deg, rgb(var(--border)) 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, rgb(var(--border)) 75%), 
+                linear-gradient(-45deg, transparent 75%, rgb(var(--border)) 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+        }
+
+        /* تأثير ضغط الأزرار */
+        .btn-press {
+            transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+
+        /* تصميم مفتاح التبديل (Toggle Switch) المخصص لوضع RTL بدقة بدون أي تداخل */
+        .rtl-switch {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            width: 44px;
+            height: 24px;
+            background-color: rgb(var(--switch-off)); /* bg-slate-700 */
+            border-radius: 9999px;
+            transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .rtl-switch-thumb {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 20px;
+            height: 20px;
+            background-color: #ffffff;
+            border-radius: 9999px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        input:checked + .rtl-switch {
+            background-color: #e11d48; /* bg-rose-600 */
+        }
+        input:checked + .rtl-switch .rtl-switch-thumb {
+            transform: translateX(-20px);
+        }
+    
+:root{--obsidian:244 246 251;--surface:255 255 255;--card:237 240 247;--border:214 220 232;--ink:15 23 42;--ink2:30 41 59;--muted:90 104 128;--switch-off:203 213 225}
+.dark{--obsidian:0 0 0;--surface:14 15 19;--card:24 26 32;--border:42 45 54;--ink:255 255 255;--ink2:226 232 240;--muted:148 163 184;--switch-off:51 65 85}
+body{font-family:Tajawal,sans-serif}
+[dir=ltr] .rtl-switch-thumb{right:auto;left:2px}
+[dir=ltr] input:checked + .rtl-switch .rtl-switch-thumb{transform:translateX(20px)}
+[dir=ltr] [data-go="screen-home"] svg,[dir=ltr] [data-go^="screen-"] > svg:last-child{transform:scaleX(-1)}
+input:disabled + .rtl-switch{opacity:.6}
+.seg{color:rgb(var(--muted))}.seg.on{background:#E11D48;color:#fff}

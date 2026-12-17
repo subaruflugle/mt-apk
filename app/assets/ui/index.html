@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: blob:">
+    <title>MT APK</title>
+    <link rel="stylesheet" href="app.css">
+</head>
+<body class="text-ink">
+
+    <!-- حاوية الهاتف الرئيسية (تأخذ كامل الشاشة على الموبايل وتظهر كإطار تطبيق على الشاشات الكبيرة) -->
+    <div id="app-container" class="w-full max-w-[480px] mx-auto h-screen bg-obsidian relative flex flex-col overflow-hidden">
+        
+        <!-- إضاءة خلفية جمالية علوية -->
+        <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 bg-brand/15 rounded-full blur-[90px]"></div>
+        <div class="pointer-events-none absolute top-40 -right-20 w-60 h-60 bg-accent/10 rounded-full blur-[80px]"></div>
+
+        <!-- ========================================================= -->
+        <!-- 1. الشاشة الرئيسية (HOME SCREEN)                            -->
+        <!-- ========================================================= -->
+        <main id="screen-home" class="screen-view active flex-col justify-between flex-1 px-6 pt-12 pb-8 z-10 overflow-y-auto no-scrollbar">
+            
+            <!-- شريط علوي بسيط لإصدار الأداة -->
+            <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-card/80 border border-borderSubtle text-ink2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    APK Builder Studio
+                </span>
+                <div class="flex items-center gap-2">
+                    <span id="app-version" class="text-xs font-mono text-muted" dir="ltr"></span>
+                    <button type="button" data-go="screen-settings" aria-label="settings" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- القسم الأوسط: الشعار والهوية -->
+            <div class="flex flex-col items-center text-center my-auto py-6">
+                <!-- إطار أيقونة التطبيق -->
+                <div class="relative group mb-6">
+                    <div class="absolute -inset-1.5 bg-gradient-to-tr from-rose-600 via-purple-600 to-sky-500 rounded-[28px] blur opacity-45 group-hover:opacity-70 transition duration-500"></div>
+                    <div class="relative w-28 h-28 rounded-3xl bg-card border border-white/15 shadow-2xl overflow-hidden flex items-center justify-center">
+                        <!-- صورة شعار التطبيق الحقيقية -->
+                        <img src="logo.png" alt="MT APK" class="w-full h-full object-cover">
+                    </div>
+                </div>
+
+                <!-- اسم التطبيق والوصف -->
+                <h1 class="text-3xl font-extrabold tracking-tight text-ink mb-2">
+                    MT <span class="text-brand">APK</span>
+                </h1>
+                <p class="text-muted text-sm sm:text-base max-w-[270px] leading-relaxed" data-i18n="tagline">
+                    اصنع تطبيقك من موقع أو ملف HTML بسهولة واحترافية عالية
+                </p>
+            </div>
+
+            <!-- القسم السفلي: أزرار التحويل الرئيسية -->
+            <div class="space-y-3.5 w-full">
+                <!-- زر تحويل موقع إلى تطبيق -->
+                <button data-go="screen-web" class="btn-press w-full text-start group relative overflow-hidden rounded-2xl bg-gradient-to-l from-brand to-rose-600 p-4 shadow-lg shadow-brand/25 border border-white/10 flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="2" y1="12" x2="22" y2="12"/>
+                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-white" data-i18n="webTitle">تحويل موقع إلى تطبيق</h2>
+                            <p class="text-xs text-rose-100/80 mt-0.5" data-i18n="webSub">حوّل أي رابط موقع ويب إلى تطبيق أندرويد</p>
+                        </div>
+                    </div>
+                    <svg class="w-5 h-5 text-white/80 group-hover:-translate-x-1 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"/>
+                    </svg>
+                </button>
+
+                <!-- زر تحويل HTML إلى تطبيق -->
+                <button data-go="screen-html" class="btn-press w-full text-start group relative overflow-hidden rounded-2xl bg-card hover:bg-card p-4 border border-borderSubtle hover:border-brand/50 shadow-lg flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6"/>
+                                <polyline points="8 6 2 12 8 18"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-ink" data-i18n="htmlTitle">تحويل HTML إلى تطبيق</h2>
+                            <p class="text-xs text-muted mt-0.5" data-i18n="htmlSub">تجميع ملفات الأكواد المحلية في حزمة APK</p>
+                        </div>
+                    </div>
+                    <svg class="w-5 h-5 text-muted group-hover:text-ink group-hover:-translate-x-1 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"/>
+                    </svg>
+                </button>
+            </div>
+        </main>
+
+
+        <!-- ========================================================= -->
+        <!-- 2. شاشة تحويل موقع إلى تطبيق (WEB TO APP SCREEN)          -->
+        <!-- ========================================================= -->
+        <section id="screen-web" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
+            
+            <!-- الشريط العلوي الثابت -->
+            <header class="sticky top-0 z-20 bg-obsidian/85 backdrop-blur-md border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
+                <button data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2 hover:text-ink">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                </button>
+                <h2 class="text-base font-bold text-ink" data-i18n="webTitle">تحويل موقع إلى تطبيق</h2>
+                <div class="w-10"></div> <!-- موازنة العنوان في المنتصف -->
+            </header>
+
+            <!-- محتوى النموذج القابل للتمرير -->
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-5">
+                
+                <!-- بطاقة: البيانات الأساسية -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-4">
+                    <div class="flex items-center gap-2 text-xs font-bold text-brand uppercase tracking-wider">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/>
+                        </svg>
+                        <span data-i18n="basic">بيانات التطبيق الأساسية</span>
+                    </div>
+
+                    <!-- اسم التطبيق -->
+                    <div>
+                        <label class="block text-xs font-semibold text-ink2 mb-1.5" data-i18n="appName">اسم التطبيق</label>
+                        <input id="web-name" type="text" data-i18n-ph="namePh" placeholder="تطبيقي" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder-muted outline-none transition">
+                    </div>
+
+                    <!-- رابط الموقع -->
+                    <div>
+                        <label class="block text-xs font-semibold text-ink2 mb-1.5" data-i18n="siteUrl">رابط الموقع</label>
+                        <div class="relative">
+                            <input id="web-url" type="url" dir="ltr" placeholder="https://example.com" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl pl-10 pr-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- اسم الحزمة -->
+                    <div>
+                        <label class="block text-xs font-semibold text-ink2 mb-1.5" data-i18n="pkg">اسم الحزمة (Package name)</label>
+                        <input id="web-pkg" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="com.example.app" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                    </div>
+
+                    <!-- الإصدار وكود الإصدار في صف واحد -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-ink2 mb-1.5" data-i18n="version">الإصدار</label>
+                            <input id="web-vname" type="text" dir="ltr" value="1.0" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink text-center outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink2 mb-1.5 truncate" data-i18n="vcode">كود الإصدار</label>
+                            <input id="web-vcode" type="number" dir="ltr" value="1" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink text-center outline-none transition">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-muted -mt-2" data-i18n="vnote">ملاحظة: زوّد كود الإصدار رقمياً مع كل تحديث جديد للتطبيق.</p>
+                </div>
+
+                <!-- بطاقة: صلاحيات التطبيق -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-xs font-bold text-brand">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                            <span data-i18n="perms">صلاحيات التطبيق</span>
+                        </div>
+                        <span class="text-[11px] text-muted">Permissions</span>
+                    </div>
+
+                    <div class="divide-y divide-borderSubtle/60">
+                        <!-- صلاحية: الإنترنت -->
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pNet">الإنترنت</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.INTERNET" checked disabled class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <!-- صلاحية: حالة الشبكة -->
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pState">حالة الشبكة</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.ACCESS_NETWORK_STATE"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <!-- صلاحية: الكاميرا -->
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pCam">الكاميرا</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.CAMERA"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <!-- صلاحية: الميكروفون -->
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pMic">الميكروفون</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.RECORD_AUDIO,android.permission.MODIFY_AUDIO_SETTINGS"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <!-- صلاحية: الموقع الجغرافي -->
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pLoc">الموقع الجغرافي</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.ACCESS_FINE_LOCATION,android.permission.ACCESS_COARSE_LOCATION"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <!-- صلاحية: التخزين -->
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pStore">التخزين (أندرويد 9 وأقدم)</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.WRITE_EXTERNAL_STORAGE"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <!-- صلاحية: الاهتزاز -->
+                        <label class="flex items-center justify-between pt-3 pb-1 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pVib">الاهتزاز</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.VIBRATE"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- بطاقة: صورة التطبيق (الأيقونة) -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-xs font-bold text-brand">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                            <span data-i18n="icon">صورة التطبيق</span>
+                        </div>
+
+                        <!-- محول شكل الأيقونة (مربعة / دائرية) -->
+                        <div class="inline-flex bg-card p-1 rounded-xl border border-borderSubtle">
+                            <button type="button" data-shape="square" data-for="web" id="web-shape-square" class="px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-white transition" data-i18n="square">مربعة</button>
+                            <button type="button" data-shape="circle" data-for="web" id="web-shape-circle" class="px-3 py-1 rounded-lg text-xs font-semibold text-muted hover:text-ink transition" data-i18n="circle">دائرية</button>
+                        </div>
+                    </div>
+
+                    <!-- منطقة معاينة الأيقونة -->
+                    <div class="flex flex-col items-center">
+                        <div id="web-icon-preview" class="w-36 h-36 rounded-2xl checkerboard-bg border-2 border-dashed border-borderSubtle flex flex-col items-center justify-center overflow-hidden relative transition-all duration-300 shadow-inner">
+                            <canvas id="web-icon-img" width="432" height="432" class="hidden w-full h-full touch-none"></canvas>
+                            <div id="web-icon-placeholder" class="flex flex-col items-center text-muted p-3 text-center">
+                                <svg class="w-8 h-8 mb-1.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="17 8 12 3 7 8"/>
+                                    <line x1="12" y1="3" x2="12" y2="15"/>
+                                </svg>
+                                <span class="text-[11px]" data-i18n="preview">معاينة الأيقونة</span>
+                            </div>
+                        </div>
+
+                        <p class="text-[11px] text-muted mt-2.5 text-center" data-i18n="drag">
+                            اسحب لتحريك الصورة، وقرّب بإصبعين للتكبير
+                        </p>
+
+                        <!-- زر اختيار صورة -->
+                        <input type="file" id="web-icon-input" accept="image/*" class="hidden">
+                        <button type="button" data-open="web-icon-input" class="btn-press mt-3 w-full py-2.5 px-4 rounded-xl bg-card hover:bg-card border border-borderSubtle text-sm font-semibold text-ink2 flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                            <span data-i18n="pickImg">اختيار صورة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- مسافة سفلية -->
+                <div class="h-2"></div>
+            </div>
+
+            <!-- شريط الإجراء السفلي الثابت -->
+            <footer class="p-4 bg-obsidian/90 backdrop-blur-md border-t border-borderSubtle">
+                <button type="button" data-build="web" class="btn-press w-full py-3.5 px-6 rounded-2xl bg-gradient-to-l from-brand to-rose-600 hover:from-brand-hover hover:to-rose-700 text-white font-bold text-base shadow-lg shadow-brand/30 flex items-center justify-center gap-2.5">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                    </svg>
+                    <span data-i18n="build">إنشاء التطبيق</span>
+                </button>
+            </footer>
+        </section>
+
+
+        <!-- ========================================================= -->
+        <!-- 3. شاشة تحويل HTML إلى تطبيق (HTML TO APP SCREEN)         -->
+        <!-- ========================================================= -->
+        <section id="screen-html" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
+            
+            <!-- الشريط العلوي الثابت -->
+            <header class="sticky top-0 z-20 bg-obsidian/85 backdrop-blur-md border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
+                <button data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2 hover:text-ink">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                </button>
+                <h2 class="text-base font-bold text-ink" data-i18n="htmlTitle">تحويل HTML إلى تطبيق</h2>
+                <div class="w-10"></div>
+            </header>
+
+            <!-- محتوى النموذج القابل للتمرير -->
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-5">
+
+                <!-- بطاقة: اختيار ملف HTML -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4">
+                    <div class="flex items-center gap-2 text-xs font-bold text-brand mb-3">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                        </svg>
+                        <span data-i18n="source">ملف المشروع المصدري</span>
+                    </div>
+
+                    <input type="file" id="html-file-input" accept=".html,.htm" class="hidden">
+                    <button type="button" data-open="html-file-input" class="btn-press w-full rounded-2xl border-2 border-dashed border-brand/50 hover:border-brand bg-brand/5 hover:bg-brand/10 p-5 flex flex-col items-center justify-center text-center transition">
+                        <div class="w-12 h-12 rounded-2xl bg-brand/15 text-brand flex items-center justify-center mb-2.5">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" y1="3" x2="12" y2="15"/>
+                            </svg>
+                        </div>
+                        <span class="text-sm font-bold text-ink" data-i18n="pickHtml">اختيار ملف HTML</span>
+                        <span id="html-file-status" class="text-xs text-muted mt-1" data-i18n="noFile">لم يتم اختيار ملف</span>
+                    </button>
+                </div>
+
+                <!-- بطاقة: البيانات الأساسية -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-4">
+                    <div class="flex items-center gap-2 text-xs font-bold text-brand">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/>
+                        </svg>
+                        <span data-i18n="basic">بيانات التطبيق الأساسية</span>
+                    </div>
+
+                    <!-- اسم التطبيق -->
+                    <div>
+                        <label class="block text-xs font-semibold text-ink2 mb-1.5" data-i18n="appName">اسم التطبيق</label>
+                        <input id="html-name" type="text" data-i18n-ph="namePh" placeholder="تطبيقي" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm text-ink placeholder-muted outline-none transition">
+                    </div>
+
+                    <!-- اسم الحزمة -->
+                    <div>
+                        <label class="block text-xs font-semibold text-ink2 mb-1.5" data-i18n="pkg">اسم الحزمة (Package name)</label>
+                        <input id="html-pkg" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="com.example.app" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                    </div>
+
+                    <!-- الإصدار وكود الإصدار -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-ink2 mb-1.5" data-i18n="version">الإصدار</label>
+                            <input id="html-vname" type="text" dir="ltr" value="1.0" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink text-center outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink2 mb-1.5" data-i18n="vcode">كود الإصدار</label>
+                            <input id="html-vcode" type="number" dir="ltr" value="1" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink text-center outline-none transition">
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-muted -mt-2" data-i18n="vnote">ملاحظة: زوّد كود الإصدار رقمياً مع كل تحديث جديد للتطبيق.</p>
+                </div>
+
+                <!-- بطاقة: صلاحيات التطبيق -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-xs font-bold text-brand">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                            <span data-i18n="perms">صلاحيات التطبيق</span>
+                        </div>
+                        <span class="text-[11px] text-muted">Permissions</span>
+                    </div>
+
+                    <div class="divide-y divide-borderSubtle/60">
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pNet">الإنترنت</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.INTERNET" checked class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pState">حالة الشبكة</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.ACCESS_NETWORK_STATE"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pCam">الكاميرا</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.CAMERA"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pMic">الميكروفون</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.RECORD_AUDIO,android.permission.MODIFY_AUDIO_SETTINGS"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pLoc">الموقع الجغرافي</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.ACCESS_FINE_LOCATION,android.permission.ACCESS_COARSE_LOCATION"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pStore">التخزين (أندرويد 9 وأقدم)</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.WRITE_EXTERNAL_STORAGE"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between pt-3 pb-1 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pVib">الاهتزاز</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.VIBRATE"None class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- بطاقة: صورة التطبيق -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-xs font-bold text-brand">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                            <span data-i18n="icon">صورة التطبيق</span>
+                        </div>
+
+                        <!-- محول شكل الأيقونة -->
+                        <div class="inline-flex bg-card p-1 rounded-xl border border-borderSubtle">
+                            <button type="button" data-shape="square" data-for="html" id="html-shape-square" class="px-3 py-1 rounded-lg text-xs font-semibold bg-brand text-white transition" data-i18n="square">مربعة</button>
+                            <button type="button" data-shape="circle" data-for="html" id="html-shape-circle" class="px-3 py-1 rounded-lg text-xs font-semibold text-muted hover:text-ink transition" data-i18n="circle">دائرية</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-center">
+                        <div id="html-icon-preview" class="w-36 h-36 rounded-2xl checkerboard-bg border-2 border-dashed border-borderSubtle flex flex-col items-center justify-center overflow-hidden relative transition-all duration-300 shadow-inner">
+                            <canvas id="html-icon-img" width="432" height="432" class="hidden w-full h-full touch-none"></canvas>
+                            <div id="html-icon-placeholder" class="flex flex-col items-center text-muted p-3 text-center">
+                                <svg class="w-8 h-8 mb-1.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                    <polyline points="17 8 12 3 7 8"/>
+                                    <line x1="12" y1="3" x2="12" y2="15"/>
+                                </svg>
+                                <span class="text-[11px]" data-i18n="preview">معاينة الأيقونة</span>
+                            </div>
+                        </div>
+
+                        <p class="text-[11px] text-muted mt-2.5 text-center" data-i18n="drag">
+                            اسحب لتحريك الصورة، وقرّب بإصبعين للتكبير
+                        </p>
+
+                        <input type="file" id="html-icon-input" accept="image/*" class="hidden">
+                        <button type="button" data-open="html-icon-input" class="btn-press mt-3 w-full py-2.5 px-4 rounded-xl bg-card hover:bg-card border border-borderSubtle text-sm font-semibold text-ink2 flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                                <circle cx="8.5" cy="8.5" r="1.5"/>
+                                <polyline points="21 15 16 10 5 21"/>
+                            </svg>
+                            <span data-i18n="pickImg">اختيار صورة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="h-2"></div>
+            </div>
+
+            <!-- شريط الإجراء السفلي الثابت -->
+            <footer class="p-4 bg-obsidian/90 backdrop-blur-md border-t border-borderSubtle">
+                <button type="button" data-build="html" class="btn-press w-full py-3.5 px-6 rounded-2xl bg-gradient-to-l from-brand to-rose-600 hover:from-brand-hover hover:to-rose-700 text-white font-bold text-base shadow-lg shadow-brand/30 flex items-center justify-center gap-2.5">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                    </svg>
+                    <span data-i18n="build">إنشاء التطبيق</span>
+                </button>
+            </footer>
+        </section>
+
+        <section id="screen-settings" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
+            <header class="bg-obsidian/85 border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
+                <button data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
+                    <svg class="w-5 h-5 rtl-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <h2 class="text-base font-bold text-ink" data-i18n="settings">الإعدادات</h2>
+                <div class="w-10"></div>
+            </header>
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-5">
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <p class="text-xs font-bold text-brand" data-i18n="language">اللغة</p>
+                    <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-set="lang" data-value="ar" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">العربية</button><button type="button" data-set="lang" data-value="en" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">English</button></div>
+                </div><div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <p class="text-xs font-bold text-brand" data-i18n="theme">ثيم التطبيق</p>
+                    <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-set="theme" data-value="light" data-i18n="light" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أبيض</button><button type="button" data-set="theme" data-value="dark" data-i18n="dark" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أسود</button></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- إشعار منبثق (Toast) بدلاً من alert -->
+        <div id="toast-banner" class="pointer-events-none opacity-0 translate-y-4 transition-all duration-300 fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-card border border-brand/40 text-ink text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 max-w-[90%] w-max text-center">
+            <span class="w-2 h-2 rounded-full bg-brand"></span>
+            <span id="toast-message">تم التحديث</span>
+        </div>
+
+    </div>
+
+    <!-- حوار النتيجة -->
+    <div id="dialog" class="hidden fixed inset-0 z-50 bg-black/70 items-center justify-center p-6">
+        <div class="w-full max-w-[340px] bg-surface border border-borderSubtle rounded-3xl p-5 text-center space-y-3">
+            <div id="spinner" class="mx-auto w-10 h-10 rounded-full border-4 border-brand/25 border-t-brand animate-spin"></div>
+            <h3 id="dialog-title" class="text-base font-bold text-ink"></h3>
+            <p id="dialog-text" class="text-xs font-mono text-muted break-all" dir="ltr"></p>
+            <div id="dialog-actions" class="space-y-2">
+                <button type="button" id="do-install" data-i18n="install" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold">تثبيت</button>
+                <button type="button" id="do-save" data-i18n="save" class="btn-press w-full py-3 rounded-2xl bg-card border border-borderSubtle text-ink font-bold">حفظ APK</button>
+                <button type="button" id="do-close" data-i18n="close" class="w-full py-2 text-muted text-sm">إغلاق</button>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

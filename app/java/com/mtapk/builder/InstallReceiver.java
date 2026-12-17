@@ -14,9 +14,9 @@ public class InstallReceiver extends BroadcastReceiver {
             Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
             if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } else if (status == PackageInstaller.STATUS_SUCCESS) {
-            Toast.makeText(context, "تم التثبيت", Toast.LENGTH_LONG).show();
+            Toast.makeText(context, MainActivity.text(context, "تم التثبيت", "Installed"), Toast.LENGTH_LONG).show();
         } else if (status != PackageInstaller.STATUS_FAILURE_ABORTED) {
-            Toast.makeText(context, "فشل التثبيت: " + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE),
+            Toast.makeText(context, MainActivity.text(context, "فشل التثبيت: ", "Install failed: ") + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE),
                     Toast.LENGTH_LONG).show();
         }
     }

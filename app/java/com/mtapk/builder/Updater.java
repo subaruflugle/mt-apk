@@ -48,7 +48,8 @@ final class Updater {
             @Override
             public void run() {
                 if (!activity.isFinishing())
-                    dialog[0] = ProgressDialog.show(activity, "تحديث جديد", "جاري تنزيل أحدث إصدار…", true, true);
+                    dialog[0] = ProgressDialog.show(activity, MainActivity.text(activity, "تحديث جديد", "New update"),
+                            MainActivity.text(activity, "جاري تنزيل أحدث إصدار…", "Downloading the latest version…"), true, true);
             }
         });
         String failure = null;
@@ -63,7 +64,7 @@ final class Updater {
             public void run() {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 if (dialog[0] != null) dialog[0].dismiss();
-                if (error != null) Toast.makeText(activity, "فشل التحديث: " + error, Toast.LENGTH_LONG).show();
+                if (error != null) Toast.makeText(activity, MainActivity.text(activity, "فشل التحديث: ", "Update failed: ") + error, Toast.LENGTH_LONG).show();
             }
         });
     }

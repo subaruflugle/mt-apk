@@ -37,6 +37,7 @@ compile template template/java
 mkdir -p "$OUT/res" "$OUT/assets"
 cp -r app/res/. "$OUT/res/"
 printf '<resources><string name="app_name">%s</string></resources>\n' "$APP_NAME" > "$OUT/res/values/strings.xml"
+cp -r app/assets/. "$OUT/assets/"
 cp "$OUT/template/base.apk" "$OUT/assets/template.apk"
 link app app/AndroidManifest.xml "$OUT/res" -A "$OUT/assets" --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
 compile app app/java core "$OUT/app/gen"
