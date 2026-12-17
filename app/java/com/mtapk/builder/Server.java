@@ -1,0 +1,48 @@
+package com.mtapk.builder;
+
+import com.mtapk.core.ApkPackager;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+final class Server {
+    static final String BASE = "https://mt-apk-updates.adhm60160.workers.dev";
+
+    static final class Response {
+        final int status;
+        final String body;
+
+        Response(int status, String body) {
+            this.status = status;
+            this.body = body;
+        }
+    }
+
+    /** headers is a flat list of name, value pairs. */
+    static Response send(String method, String url, String token, byte[] body, String... headers) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(60000);
+        try {
+            c.setRequestMethod(method);
+            if (!token.isEmpty()) c.setRequestProperty("authorization", "Bearer " + token);
+            for (int i = 0; i < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
+            if (body != null) {
+                c.setDoOutput(true);
+                c.setFixedLengthStreamingMode(body.length);
+                OutputStream out = c.getOutputStream();
+                out.write(body);
+                out.close();
+            }
+            int status = c.getResponseCode();
+            InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream();
+            String text = in == null ? "" : new String(ApkPackager.readAll(in), "UTF-8");
+            return new Response(status, text);
+        } finally {
+            c.disconnect();
+        }
+    }
+}

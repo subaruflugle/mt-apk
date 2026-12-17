@@ -36,6 +36,8 @@ public class MainActivity extends Activity {
     volatile byte[] apk;
     private volatile String apkName;
     private boolean building;
+    /** "", "published" or "pub_fail": what happened on the update server for the last build. */
+    private volatile String note = "";
     private ValueCallback<Uri[]> fileCallback;
     private FrameLayout root;
 
@@ -114,6 +116,11 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(light ? 0x2000 | 0x10 : 0);
     }
 
+    private Object user() throws org.json.JSONException {
+        if (Account.token(this).isEmpty()) return JSONObject.NULL;
+        return new JSONObject().put("name", Account.username(this)).put("admin", Account.admin(this));
+    }
+
     private class Bridge {
         @JavascriptInterface
         public String info() throws Exception {
@@ -121,6 +128,7 @@ public class MainActivity extends Activity {
                     .put("lang", prefs().getString("lang", defaultLanguage()))
                     .put("theme", prefs().getString("theme", "dark"))
                     .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName)
+                    .put("user", user())
                     .toString();
         }
 
@@ -145,6 +153,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     String error = null;
+                    note = "";
                     try {
                         error = generate(new JSONObject(json));
                     } catch (Exception e) {
@@ -154,7 +163,76 @@ public class MainActivity extends Activity {
                     }
                     building = false;
                     final String script = "onBuilt(" + (error == null ? "null" : JSONObject.quote(error)) + ","
-                            + JSONObject.quote(String.valueOf(apkName)) + ")";
+                            + JSONObject.quote(String.valueOf(apkName)) + "," + JSONObject.quote(note) + ")";
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isFinishing() && !isDestroyed()) web.evaluateJavascript(script, null);
+                        }
+                    });
+                }
+            }).start();
+        }
+
+        /** Account calls: the answer arrives in onApi(id, status, body). */
+        @JavascriptInterface
+        public void api(final int id, final String method, final String path, final String body) {
+            if (!path.startsWith("/auth/") && !path.startsWith("/admin/")) return;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    int status = 0;
+                    String answer = "{}";
+                    try {
+                        byte[] bytes = "POST".equals(method) ? body.getBytes("UTF-8") : null;
+                        Server.Response r = Server.send(method, Server.BASE + path, Account.token(MainActivity.this),
+                                bytes, "content-type", "application/json");
+                        status = r.status;
+                        JSONObject o = new JSONObject(r.body);
+                        if (o.has("token")) {
+                            Account.save(MainActivity.this, o.getString("token"), o.getString("username"),
+                                    o.getBoolean("admin"));
+                            o.remove("token");
+                        }
+                        answer = o.toString();
+                    } catch (Exception e) {
+                        // offline, or not JSON: status tells the page
+                    }
+                    final String script = "onApi(" + id + "," + status + "," + JSONObject.quote(answer) + ")";
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isFinishing() && !isDestroyed()) web.evaluateJavascript(script, null);
+                        }
+                    });
+                }
+            }).start();
+        }
+
+        /** Forget the session on this device. */
+        @JavascriptInterface
+        public void signOut() {
+            Account.clear(MainActivity.this);
+            apk = null;
+        }
+
+        @JavascriptInterface
+        public String projects() throws Exception {
+            return Projects.list(MainActivity.this).toString();
+        }
+
+        @JavascriptInterface
+        public void deleteProject(final String id) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    boolean done = true;
+                    try {
+                        Projects.delete(MainActivity.this, id);
+                    } catch (Exception e) {
+                        done = false;
+                    }
+                    final String script = "onDeleted(" + done + ")";
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
@@ -190,6 +268,7 @@ public class MainActivity extends Activity {
 
     /** Returns null on success, otherwise an error key known to the interface. */
     private String generate(JSONObject o) throws Exception {
+        if (Account.token(this).isEmpty()) return "err_login";
         Spec spec = new Spec();
         spec.appName = o.getString("appName");
         spec.packageName = o.getString("packageName");
@@ -197,13 +276,36 @@ public class MainActivity extends Activity {
         spec.versionCode = o.getInt("versionCode");
         JSONArray permissions = o.getJSONArray("permissions");
         for (int i = 0; i < permissions.length(); i++) spec.permissions.add(permissions.getString(i));
-        if (o.has("url")) spec.url = o.getString("url");
-        else if (o.isNull("html")) return "err_html";
-        else spec.html = Base64.decode(o.getString("html"), Base64.DEFAULT);
+        boolean isHtml = !o.has("url");
+        JSONObject project = null;
+        String id = o.optString("projectId");
+        if (!id.isEmpty()) {
+            project = Projects.load(this, id);
+            if (project == null || !project.optString("owner").equals(Account.username(this))) return "err_missing";
+        }
+        if (!isHtml) spec.url = o.getString("url");
+        else if (!o.isNull("html")) spec.html = Base64.decode(o.getString("html"), Base64.DEFAULT);
+        else if (project != null) spec.html = Projects.html(this, id);
+        else return "err_html";
         if (!o.isNull("icon")) spec.iconPng = Base64.decode(o.getString("icon"), Base64.DEFAULT);
         String error = spec.validate();
         if (error != null) return error;
         if (spec.packageName.equals(getPackageName())) return "err_self";
+
+        int published = 0;
+        boolean autoUpdate = isHtml && o.optBoolean("autoUpdate");
+        if (isHtml) {
+            if (project == null) {
+                if (Projects.packageUsed(this, spec.packageName)) return "err_exists";
+                id = Projects.random(16);
+                project = new JSONObject().put("owner", Account.username(this)).put("id", id).put("key", Projects.random(32));
+            } else {
+                spec.packageName = project.getString("packageName"); // an update must keep it
+                published = project.optInt("published");
+                if (spec.versionCode < project.getInt("versionCode") || spec.versionCode <= published) return "err_newer";
+            }
+            if (autoUpdate) spec.updateUrl = Server.BASE + "/p/" + id;
+        }
 
         InputStream in = getAssets().open("template.apk");
         byte[] template = ApkPackager.readAll(in);
@@ -211,6 +313,30 @@ public class MainActivity extends Activity {
         Keys keys = Keys.load(this);
         apk = ApkSignerV2.sign(ApkPackager.build(template, spec), keys.key, keys.cert);
         apkName = spec.appName.trim().replaceAll("[\\\\/:*?\"<>|]", "_") + "-" + spec.versionName.trim() + ".apk";
+
+        if (isHtml) {
+            project.put("appName", spec.appName.trim()).put("packageName", spec.packageName)
+                    .put("versionName", spec.versionName.trim()).put("versionCode", spec.versionCode)
+                    .put("permissions", o.getJSONArray("permissions")).put("autoUpdate", autoUpdate)
+                    .put("circle", o.optBoolean("circle"));
+            Projects.save(this, project, spec.html, spec.iconPng);
+            // once published, installed copies keep asking, so keep feeding them
+            if (autoUpdate || published > 0) {
+                try {
+                    Server.Response r = Server.send("PUT", Server.BASE + "/p/" + id, Account.token(this), apk,
+                            "x-key", project.getString("key"), "x-version-code", String.valueOf(spec.versionCode),
+                            "content-type", "application/vnd.android.package-archive");
+                    if (r.status == 200) {
+                        Projects.save(this, project.put("published", spec.versionCode), spec.html, spec.iconPng);
+                        note = "published";
+                    } else {
+                        note = r.status == 401 ? "pub_login" : "pub_fail";
+                    }
+                } catch (java.io.IOException e) {
+                    note = "pub_fail";
+                }
+            }
+        }
         return null;
     }
 

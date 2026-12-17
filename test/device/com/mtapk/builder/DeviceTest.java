@@ -13,9 +13,12 @@ import java.util.concurrent.TimeUnit;
 
 /** Runs inside MT APK on a device: fills the real form, presses build and keeps the APK. */
 public class DeviceTest extends Instrumentation {
+    private String phase;
+
     @Override
     public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
+        phase = arguments.getString("phase", "create");
         start();
     }
 
@@ -26,25 +29,55 @@ public class DeviceTest extends Instrumentation {
             MainActivity activity = (MainActivity) startActivitySync(new Intent(getTargetContext(), MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             waitFor(activity, "typeof applySettings", "\"function\"");
-            js(activity, "navigateTo('screen-html');"
-                    + "htmlFile={name:'a.html',base64:btoa(unescape(encodeURIComponent("
-                    + "\"<meta charset=utf-8><h1 style='font-size:48px'>يعمل ✅ MT APK</h1>\")))};"
-                    + "document.getElementById('html-name').value='تجربة HTML';"
-                    + "document.getElementById('html-pkg').value='com.example.devicesample';"
-                    + "var i=new Image();i.onload=function(){setIconImage('html',i)};i.src='logo.png';");
-            waitFor(activity, "!!icons.html.image", "true");
-            js(activity, "document.querySelector('[data-build=html]').click()");
-            waitFor(activity, "document.getElementById('dialog-actions').classList.contains('hidden')", "false");
-            if (activity.apk == null) throw new AssertionError("no apk");
-            FileOutputStream out = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), "sample.apk"));
-            out.write(activity.apk);
-            out.close();
-            result.putString("stream", "GENERATED");
+            String outcome = "GENERATED";
+            if (phase.equals("create") && !register(activity)) {
+                outcome = "SKIPPED (sign-ups are closed)";
+            } else if (phase.equals("delete")) {
+                js(activity, "Android.deleteProject(JSON.parse(Android.projects())[0].id)");
+                waitFor(activity, "Android.projects()", "\"[]\"");
+                js(activity, "api('DELETE','/auth/me',null,function(e){window.gone=!e})"); // remove the test user
+                waitFor(activity, "!!window.gone", "true");
+            } else {
+                buildApp(activity);
+            }
+            result.putString("stream", outcome);
             finish(Activity.RESULT_OK, result);
         } catch (Throwable t) {
             result.putString("stream", "FAILED " + android.util.Log.getStackTraceString(t));
             finish(Activity.RESULT_CANCELED, result);
         }
+    }
+
+    /** Signs up a throwaway account on the real server. */
+    private boolean register(MainActivity activity) throws Exception {
+        js(activity, "document.getElementById('login-switch').click();"
+                + "document.getElementById('login-user').value='ci_" + (System.currentTimeMillis() % 1000000000L) + "';"
+                + "document.getElementById('login-pass').value='ci-password-1';"
+                + "document.getElementById('login-submit').click()");
+        waitFor(activity, "!!user || document.getElementById('toast-message').textContent===t('closed')", "true");
+        return "true".equals(js(activity, "!!user"));
+    }
+
+    /** "create" makes a new HTML project; "update" publishes a new version of it. */
+    private void buildApp(MainActivity activity) throws Exception {
+        boolean update = phase.equals("update");
+        js(activity, update ? "openHtml(JSON.parse(Android.projects())[0])" : "openHtml(null)");
+        js(activity, "htmlFile={name:'a.html',base64:btoa(unescape(encodeURIComponent("
+                + "\"<meta charset=utf-8><h1 style='font-size:48px'>" + (update ? "الإصدار الثاني" : "يعمل ✅ MT APK")
+                + "</h1>\")))};");
+        if (!update) {
+            js(activity, "document.getElementById('html-name').value='تجربة HTML';"
+                    + "document.getElementById('html-pkg').value='com.example.devicesample';"
+                    + "var i=new Image();i.onload=function(){setIconImage('html',i)};i.src='logo.png';");
+        }
+        waitFor(activity, "!!icons.html.image", "true");
+        js(activity, "document.querySelector('[data-build=html]').click()");
+        waitFor(activity, "document.getElementById('dialog-actions').classList.contains('hidden')", "false");
+        if (activity.apk == null) throw new AssertionError("no apk");
+        waitFor(activity, "document.getElementById('dialog-note').textContent===t('published')", "true");
+        FileOutputStream out = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), "sample.apk"));
+        out.write(activity.apk);
+        out.close();
     }
 
     private String js(final MainActivity activity, final String script) throws InterruptedException {

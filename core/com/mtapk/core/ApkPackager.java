@@ -21,6 +21,13 @@ public final class ApkPackager {
         if (error != null) throw new IllegalArgumentException(error);
         Set<String> permissions = new HashSet<String>(spec.permissions);
         if (spec.html == null) permissions.add("android.permission.INTERNET");
+        permissions.remove("android.permission.REQUEST_INSTALL_PACKAGES");
+        permissions.remove("android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION");
+        if (spec.updateUrl != null) {
+            permissions.add("android.permission.INTERNET");
+            permissions.add("android.permission.REQUEST_INSTALL_PACKAGES");
+            permissions.add("android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION");
+        }
 
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         ZipOutputStream zip = new ZipOutputStream(bytes);
@@ -35,7 +42,8 @@ public final class ApkPackager {
             put(zip, bytes, name, data, name.equals("resources.arsc") || name.endsWith(".png"));
         }
         if (!iconReplaced) throw new IOException("template icon not found");
-        String config = "{\"url\":" + (spec.html == null ? quote(spec.url) : "null") + "}";
+        String config = "{\"url\":" + (spec.html == null ? quote(spec.url) : "null")
+                + (spec.updateUrl == null ? "" : ",\"update\":" + quote(spec.updateUrl)) + "}";
         put(zip, bytes, "assets/config.json", config.getBytes(StandardCharsets.UTF_8), false);
         if (spec.html != null) put(zip, bytes, "assets/site/index.html", spec.html, false);
         zip.close();

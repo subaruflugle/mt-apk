@@ -151,6 +151,7 @@ public class MainActivity extends Activity {
             // An https origin lets camera/location work; without INTERNET fall back to the asset file.
             else if (declared().contains(Manifest.permission.INTERNET)) web.loadUrl("https://" + HOST + "/index.html");
             else web.loadUrl("file:///android_asset/site/index.html");
+            if (config.has("update")) new Updater(this, config.getString("update")).start();
         } catch (Exception e) {
             web.loadData("config error", "text/plain", "UTF-8");
         }

@@ -15,6 +15,8 @@ public class Spec {
     /** Set for HTML apps; null for website apps. */
     public byte[] html;
     public byte[] iconPng;
+    /** Where the generated app looks for newer versions; null to never update. */
+    public String updateUrl;
 
     /** Returns null when valid, otherwise an error key (translated by the interface). */
     public String validate() {

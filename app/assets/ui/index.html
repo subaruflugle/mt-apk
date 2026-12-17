@@ -19,10 +19,10 @@
         <!-- ========================================================= -->
         <!-- 1. الشاشة الرئيسية (HOME SCREEN)                            -->
         <!-- ========================================================= -->
-        <main id="screen-home" class="screen-view active flex-col justify-between flex-1 px-6 pt-12 pb-8 z-10 overflow-y-auto no-scrollbar">
+        <main id="screen-home" class="screen-view active flex-col flex-1 px-6 py-6 relative z-10 overflow-y-auto no-scrollbar">
             
             <!-- شريط علوي بسيط لإصدار الأداة -->
-            <div class="flex items-center justify-between">
+            <div class="absolute top-6 inset-x-6 flex items-center justify-between">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-card/80 border border-borderSubtle text-ink2">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     APK Builder Studio
@@ -36,9 +36,9 @@
             </div>
 
             <!-- القسم الأوسط: الشعار والهوية -->
-            <div class="flex flex-col items-center text-center my-auto py-6">
+            <div class="flex flex-col items-center text-center mt-auto pt-16 pb-6">
                 <!-- إطار أيقونة التطبيق -->
-                <div class="relative group mb-6">
+                <div class="relative group mb-4">
                     <div class="absolute -inset-1.5 bg-gradient-to-tr from-rose-600 via-purple-600 to-sky-500 rounded-[28px] blur opacity-45 group-hover:opacity-70 transition duration-500"></div>
                     <div class="relative w-28 h-28 rounded-3xl bg-card border border-white/15 shadow-2xl overflow-hidden flex items-center justify-center">
                         <!-- صورة شعار التطبيق الحقيقية -->
@@ -47,7 +47,7 @@
                 </div>
 
                 <!-- اسم التطبيق والوصف -->
-                <h1 class="text-3xl font-extrabold tracking-tight text-ink mb-2">
+                <h1 class="text-3xl font-extrabold tracking-tight text-ink mb-1">
                     MT <span class="text-brand">APK</span>
                 </h1>
                 <p class="text-muted text-sm sm:text-base max-w-[270px] leading-relaxed" data-i18n="tagline">
@@ -56,7 +56,7 @@
             </div>
 
             <!-- القسم السفلي: أزرار التحويل الرئيسية -->
-            <div class="space-y-3.5 w-full">
+            <div class="space-y-3 w-full mb-auto">
                 <!-- زر تحويل موقع إلى تطبيق -->
                 <button data-go="screen-web" class="btn-press w-full text-start group relative overflow-hidden rounded-2xl bg-gradient-to-l from-brand to-rose-600 p-4 shadow-lg shadow-brand/25 border border-white/10 flex items-center justify-between">
                     <div class="flex items-center gap-4">
@@ -89,6 +89,24 @@
                         <div>
                             <h2 class="text-base font-bold text-ink" data-i18n="htmlTitle">تحويل HTML إلى تطبيق</h2>
                             <p class="text-xs text-muted mt-0.5" data-i18n="htmlSub">تجميع ملفات الأكواد المحلية في حزمة APK</p>
+                        </div>
+                    </div>
+                    <svg class="w-5 h-5 text-muted group-hover:text-ink group-hover:-translate-x-1 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"/>
+                    </svg>
+                </button>
+
+                <!-- المشاريع -->
+                <button data-go="screen-projects" class="btn-press w-full text-start group relative overflow-hidden rounded-2xl bg-card hover:bg-card p-4 border border-borderSubtle hover:border-brand/50 shadow-lg flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-ink" data-i18n="projects">المشاريع</h2>
+                            <p class="text-xs text-muted mt-0.5" data-i18n="projectsSub">حدّث تطبيقات HTML التي صنعتها</p>
                         </div>
                     </div>
                     <svg class="w-5 h-5 text-muted group-hover:text-ink group-hover:-translate-x-1 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -321,7 +339,7 @@
                         <polyline points="9 18 15 12 9 6"/>
                     </svg>
                 </button>
-                <h2 class="text-base font-bold text-ink" data-i18n="htmlTitle">تحويل HTML إلى تطبيق</h2>
+                <h2 class="text-base font-bold text-ink" id="html-title" data-i18n="htmlTitle">تحويل HTML إلى تطبيق</h2>
                 <div class="w-10"></div>
             </header>
 
@@ -458,6 +476,18 @@
                     </div>
                 </div>
 
+                <!-- التحديث التلقائي -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                        <span><span class="block text-sm text-ink font-bold" data-i18n="autoUpdate">تحديث تلقائي للمستخدمين</span>
+                        <span class="block text-[11px] text-muted mt-1" data-i18n="autoUpdateHint">يُرفع التطبيق للسيرفر، ومن معه نسخة قديمة يُطلب منه التحديث عند فتحها</span></span>
+                        <div class="relative inline-flex items-center">
+                            <input id="html-auto" type="checkbox" checked class="sr-only">
+                            <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                        </div>
+                    </label>
+                </div>
+
                 <!-- بطاقة: صورة التطبيق -->
                 <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-4">
                     <div class="flex items-center justify-between">
@@ -520,6 +550,60 @@
             </footer>
         </section>
 
+        <section id="screen-projects" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
+            <header class="bg-obsidian/85 border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
+                <button data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <h2 class="text-base font-bold text-ink" data-i18n="projects">المشاريع</h2>
+                <div class="w-10"></div>
+            </header>
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 flex flex-col">
+                <div id="project-list" class="my-auto w-full space-y-3"></div>
+            </div>
+        </section>
+
+        <section id="screen-login" class="screen-view flex-col flex-1 h-full z-10 overflow-y-auto no-scrollbar px-6 py-6">
+            <form id="login-form" class="my-auto w-full space-y-4">
+                <img src="logo.png" alt="" class="w-24 h-24 rounded-3xl mx-auto border border-white/20 object-cover">
+                <h2 class="text-2xl font-extrabold text-center text-ink" id="login-title">تسجيل الدخول</h2>
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <input id="login-user" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="username" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                    <input id="login-pass" type="password" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="password" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                    <button type="submit" id="login-submit" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold">دخول</button>
+                    <button type="button" id="login-switch" class="w-full py-2 text-sm text-muted">إنشاء حساب جديد</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="screen-admin" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
+            <header class="bg-obsidian/85 border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
+                <button type="button" data-go="screen-settings" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <h2 class="text-base font-bold text-ink" data-i18n="users">المستخدمون</h2>
+                <div class="w-10"></div>
+            </header>
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-5">
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                        <span class="text-sm text-ink font-bold" data-i18n="allowSignup">السماح بإنشاء حسابات جديدة</span>
+                        <div class="relative inline-flex items-center">
+                            <input id="admin-signup" type="checkbox" class="sr-only">
+                            <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                        </div>
+                    </label>
+                </div>
+                <form id="add-user" class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <p class="text-xs font-bold text-brand" data-i18n="addUser">إضافة مستخدم</p>
+                    <input id="new-user" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="username" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                    <input id="new-pass" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="password" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                    <button type="submit" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold" data-i18n="add">إضافة</button>
+                </form>
+                <div id="user-list" class="space-y-3"></div>
+            </div>
+        </section>
+
         <section id="screen-settings" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
             <header class="bg-obsidian/85 border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
                 <button data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
@@ -528,7 +612,20 @@
                 <h2 class="text-base font-bold text-ink" data-i18n="settings">الإعدادات</h2>
                 <div class="w-10"></div>
             </header>
-            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-5">
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 flex flex-col"><div class="my-auto space-y-5">
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-bold text-brand" data-i18n="account">الحساب</p>
+                        <span id="account-name" class="text-sm font-mono font-bold text-ink" dir="ltr"></span>
+                    </div>
+                    <button type="button" id="open-admin" data-go="screen-admin" class="hidden btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold" data-i18n="users">المستخدمون</button>
+                    <form id="password-form" class="space-y-2">
+                        <input id="old-pass" type="password" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="oldPass" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                        <input id="next-pass" type="password" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="newPass" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                        <button type="submit" class="btn-press w-full py-2.5 rounded-xl bg-card border border-borderSubtle text-sm font-bold text-ink" data-i18n="changePass">تغيير كلمة المرور</button>
+                    </form>
+                    <button type="button" id="logout" class="w-full py-2 text-sm font-bold text-brand" data-i18n="logout">تسجيل الخروج</button>
+                </div>
                 <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
                     <p class="text-xs font-bold text-brand" data-i18n="language">اللغة</p>
                     <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-set="lang" data-value="ar" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">العربية</button><button type="button" data-set="lang" data-value="en" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">English</button></div>
@@ -537,6 +634,7 @@
                     <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-set="theme" data-value="light" data-i18n="light" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أبيض</button><button type="button" data-set="theme" data-value="dark" data-i18n="dark" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أسود</button></div>
                 </div>
             </div>
+        </div>
         </section>
 
         <!-- إشعار منبثق (Toast) بدلاً من alert -->
@@ -547,12 +645,21 @@
 
     </div>
 
+    <div id="splash" class="fixed inset-0 z-[60] bg-obsidian flex flex-col items-center justify-center gap-5">
+        <div class="relative splash-icon">
+            <div class="absolute -inset-3 rounded-[36px] bg-gradient-to-tr from-rose-600 via-purple-600 to-sky-500 blur-xl splash-glow"></div>
+            <img src="logo.png" alt="" class="relative w-32 h-32 rounded-[28px] border border-white/20 object-cover">
+        </div>
+        <h1 class="text-2xl font-extrabold text-ink splash-name" dir="ltr">MT <span class="text-brand">APK</span></h1>
+    </div>
+
     <!-- حوار النتيجة -->
     <div id="dialog" class="hidden fixed inset-0 z-50 bg-black/70 items-center justify-center p-6">
         <div class="w-full max-w-[340px] bg-surface border border-borderSubtle rounded-3xl p-5 text-center space-y-3">
             <div id="spinner" class="mx-auto w-10 h-10 rounded-full border-4 border-brand/25 border-t-brand animate-spin"></div>
             <h3 id="dialog-title" class="text-base font-bold text-ink"></h3>
             <p id="dialog-text" class="text-xs font-mono text-muted break-all" dir="ltr"></p>
+            <p id="dialog-note" class="text-xs text-muted"></p>
             <div id="dialog-actions" class="space-y-2">
                 <button type="button" id="do-install" data-i18n="install" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold">تثبيت</button>
                 <button type="button" id="do-save" data-i18n="save" class="btn-press w-full py-3 rounded-2xl bg-card border border-borderSubtle text-ink font-bold">حفظ APK</button>
