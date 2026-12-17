@@ -216,6 +216,30 @@ public class MainActivity extends Activity {
             apk = null;
         }
 
+        /** Brings the account's signing key and projects to this device; answers with onSynced(ok). */
+        @JavascriptInterface
+        public void sync() {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    boolean ok = true;
+                    try {
+                        Keys.load(MainActivity.this);
+                        Projects.sync(MainActivity.this);
+                    } catch (Exception e) {
+                        ok = false;
+                    }
+                    final String script = "onSynced(" + ok + ")";
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isFinishing() && !isDestroyed()) web.evaluateJavascript(script, null);
+                        }
+                    });
+                }
+            }).start();
+        }
+
         @JavascriptInterface
         public String projects() throws Exception {
             return Projects.list(MainActivity.this).toString();
@@ -293,49 +317,57 @@ public class MainActivity extends Activity {
         if (spec.packageName.equals(getPackageName())) return "err_self";
 
         int published = 0;
-        boolean autoUpdate = isHtml && o.optBoolean("autoUpdate");
-        if (isHtml) {
-            if (project == null) {
-                if (Projects.packageUsed(this, spec.packageName)) return "err_exists";
-                id = Projects.random(16);
-                project = new JSONObject().put("owner", Account.username(this)).put("id", id).put("key", Projects.random(32));
-            } else {
-                spec.packageName = project.getString("packageName"); // an update must keep it
-                published = project.optInt("published");
-                if (spec.versionCode < project.getInt("versionCode") || spec.versionCode <= published) return "err_newer";
-            }
-            if (autoUpdate) spec.updateUrl = Server.BASE + "/p/" + id;
+        boolean autoUpdate = o.optBoolean("autoUpdate");
+        if (project == null) {
+            if (Projects.packageUsed(this, spec.packageName)) return "err_exists";
+            id = Projects.random(16);
+            project = new JSONObject().put("owner", Account.username(this)).put("id", id).put("key", Projects.random(32));
+        } else {
+            spec.packageName = project.getString("packageName"); // an update must keep it
+            published = project.optInt("published");
+            if (spec.versionCode < project.getInt("versionCode") || spec.versionCode <= published) return "err_newer";
         }
+        if (autoUpdate) spec.updateUrl = Server.BASE + "/p/" + id;
 
         InputStream in = getAssets().open("template.apk");
         byte[] template = ApkPackager.readAll(in);
         in.close();
-        Keys keys = Keys.load(this);
+        Keys keys;
+        try {
+            keys = Keys.load(this);
+        } catch (java.io.IOException e) {
+            return "offline";
+        }
         apk = ApkSignerV2.sign(ApkPackager.build(template, spec), keys.key, keys.cert);
         apkName = spec.appName.trim().replaceAll("[\\\\/:*?\"<>|]", "_") + "-" + spec.versionName.trim() + ".apk";
 
-        if (isHtml) {
-            project.put("appName", spec.appName.trim()).put("packageName", spec.packageName)
-                    .put("versionName", spec.versionName.trim()).put("versionCode", spec.versionCode)
-                    .put("permissions", o.getJSONArray("permissions")).put("autoUpdate", autoUpdate)
-                    .put("circle", o.optBoolean("circle"));
-            Projects.save(this, project, spec.html, spec.iconPng);
-            // once published, installed copies keep asking, so keep feeding them
-            if (autoUpdate || published > 0) {
-                try {
-                    Server.Response r = Server.send("PUT", Server.BASE + "/p/" + id, Account.token(this), apk,
-                            "x-key", project.getString("key"), "x-version-code", String.valueOf(spec.versionCode),
-                            "content-type", "application/vnd.android.package-archive");
-                    if (r.status == 200) {
-                        Projects.save(this, project.put("published", spec.versionCode), spec.html, spec.iconPng);
-                        note = "published";
-                    } else {
-                        note = r.status == 401 ? "pub_login" : "pub_fail";
-                    }
-                } catch (java.io.IOException e) {
-                    note = "pub_fail";
+        project.put("type", isHtml ? "html" : "url").put("url", isHtml ? "" : spec.url)
+                .put("appName", spec.appName.trim()).put("packageName", spec.packageName)
+                .put("versionName", spec.versionName.trim()).put("versionCode", spec.versionCode)
+                .put("permissions", o.getJSONArray("permissions")).put("autoUpdate", autoUpdate)
+                .put("circle", o.optBoolean("circle"))
+                .put("updated", System.currentTimeMillis()).put("synced", false);
+        Projects.save(this, project, spec.html, spec.iconPng);
+        // once published, installed copies keep asking, so keep feeding them
+        if (autoUpdate || published > 0) {
+            try {
+                Server.Response r = Server.send("PUT", Server.BASE + "/p/" + id, Account.token(this), apk,
+                        "x-key", project.getString("key"), "x-version-code", String.valueOf(spec.versionCode),
+                        "content-type", "application/vnd.android.package-archive");
+                if (r.status == 200) {
+                    Projects.save(this, project.put("published", spec.versionCode), spec.html, spec.iconPng);
+                    note = "published";
+                } else {
+                    note = r.status == 401 ? "pub_login" : "pub_fail";
                 }
+            } catch (java.io.IOException e) {
+                note = "pub_fail";
             }
+        }
+        try {
+            Projects.push(this, id);
+        } catch (Exception e) {
+            if (!note.equals("pub_fail")) note = "sync_later"; // retried at the next sync
         }
         return null;
     }

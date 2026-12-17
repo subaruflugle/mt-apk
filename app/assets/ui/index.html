@@ -129,7 +129,7 @@
                         <polyline points="9 18 15 12 9 6"/>
                     </svg>
                 </button>
-                <h2 class="text-base font-bold text-ink" data-i18n="webTitle">تحويل موقع إلى تطبيق</h2>
+                <h2 class="text-base font-bold text-ink" id="web-title" data-i18n="webTitle">تحويل موقع إلى تطبيق</h2>
                 <div class="w-10"></div> <!-- موازنة العنوان في المنتصف -->
             </header>
 
@@ -259,6 +259,18 @@
                             </div>
                         </label>
                     </div>
+                </div>
+
+                <!-- التحديث التلقائي -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                        <span><span class="block text-sm text-ink font-bold" data-i18n="autoUpdate">تحديث تلقائي للمستخدمين</span>
+                        <span class="block text-[11px] text-muted mt-1" data-i18n="autoUpdateHint">يُرفع التطبيق للسيرفر، ومن معه نسخة قديمة يُطلب منه التحديث عند فتحها</span></span>
+                        <div class="relative inline-flex items-center">
+                            <input id="web-auto" type="checkbox" checked class="sr-only">
+                            <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                        </div>
+                    </label>
                 </div>
 
                 <!-- بطاقة: صورة التطبيق (الأيقونة) -->

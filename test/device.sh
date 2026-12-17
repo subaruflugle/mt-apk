@@ -16,7 +16,8 @@ adb install $D/signed.apk
 adb shell am start -W -n com.mtapk.builder/.MainActivity
 sleep 5; adb exec-out screencap -p > screens/builder.png
 adb shell pidof com.mtapk.builder
-adb shell am instrument -w com.mtapk.devicetest/com.mtapk.builder.DeviceTest | tee $D/result.txt
+CI_USER=ci_$(date +%s | tail -c 9)
+adb shell am instrument -w -e user $CI_USER com.mtapk.devicetest/com.mtapk.builder.DeviceTest | tee $D/result.txt
 if grep -q SKIPPED $D/result.txt; then exit 0; fi
 grep -q GENERATED $D/result.txt
 adb root; adb wait-for-device
@@ -30,7 +31,8 @@ adb shell pidof com.example.devicesample
 
 # publish version 2 and check that the installed version 1 updates itself
 adb shell am force-stop com.example.devicesample
-run_phase() { adb shell am instrument -w -e phase $1 com.mtapk.devicetest/com.mtapk.builder.DeviceTest | tee $D/$1.txt; grep -q GENERATED $D/$1.txt; }
+run_phase() { adb shell am instrument -w -e user $CI_USER -e phase $1 com.mtapk.devicetest/com.mtapk.builder.DeviceTest | tee $D/$1.txt; grep -q GENERATED $D/$1.txt; }
+adb shell pm clear com.mtapk.builder # like a fresh install
 run_phase update
 sleep 75 # the server's storage can serve the old version for up to a minute
 adb shell appops set com.example.devicesample REQUEST_INSTALL_PACKAGES allow

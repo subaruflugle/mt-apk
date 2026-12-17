@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import worker from './worker.js';
+import worker from './index.js';
 import { hashPassword } from './accounts.js';
 
 const db = new DatabaseSync(':memory:');
@@ -70,4 +70,20 @@ assert.equal((await (await call('GET', `/p/${id}/2.apk`)).arrayBuffer()).byteLen
 assert.equal((await call('DELETE', '/p/' + id, { 'x-key': key })).status, 401);
 assert.equal((await call('DELETE', '/p/' + id, { 'x-key': key, authorization: 'Bearer ' + admin.token })).status, 200);
 assert.equal((await call('GET', '/p/' + id)).status, 404);
+// cloud save: private per account, first key wins, removed with the account
+const a = (await api('POST', '/admin/users', admin.token, { username: 'mona', password: 'secret1' })).ok;
+assert.ok(a);
+const mona = (await api('POST', '/auth/login', null, { username: 'mona', password: 'secret1' })).token;
+const put2 = (path, token, body) => call('PUT', path, { authorization: 'Bearer ' + token }, JSON.stringify(body));
+assert.equal((await (await put2('/sync/key', mona, { key: 'K1' })).json()).key, 'K1');
+assert.equal((await (await put2('/sync/key', mona, { key: 'K2' })).json()).key, 'K1');
+const path = '/sync/projects/' + 'd'.repeat(32);
+assert.equal((await put2(path, mona, { project: { updated: 5 }, html: 'aGk=', icon: 'aWM=' })).status, 200);
+assert.deepEqual((await api('GET', '/sync/projects', mona)).projects.map((p) => p.updated), [5]);
+assert.equal((await api('GET', path, mona)).html, 'aGk=');
+assert.equal((await api('GET', path, admin.token)).status, 404);
+assert.equal((await api('GET', '/sync/projects', '')).status, 401);
+assert.equal((await api('DELETE', '/admin/users/mona', admin.token)).status, 200);
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM projects').get().n, 0);
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM keys').get().n, 0);
 console.log('SERVER CHECKS PASSED');

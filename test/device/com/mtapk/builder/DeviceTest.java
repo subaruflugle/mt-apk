@@ -13,12 +13,13 @@ import java.util.concurrent.TimeUnit;
 
 /** Runs inside MT APK on a device: fills the real form, presses build and keeps the APK. */
 public class DeviceTest extends Instrumentation {
-    private String phase;
+    private String phase, account;
 
     @Override
     public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         phase = arguments.getString("phase", "create");
+        account = arguments.getString("user");
         start();
     }
 
@@ -30,7 +31,7 @@ public class DeviceTest extends Instrumentation {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             waitFor(activity, "typeof applySettings", "\"function\"");
             String outcome = "GENERATED";
-            if (phase.equals("create") && !register(activity)) {
+            if (phase.equals("create") && !signIn(activity, true)) {
                 outcome = "SKIPPED (sign-ups are closed)";
             } else if (phase.equals("delete")) {
                 js(activity, "Android.deleteProject(JSON.parse(Android.projects())[0].id)");
@@ -48,10 +49,10 @@ public class DeviceTest extends Instrumentation {
         }
     }
 
-    /** Signs up a throwaway account on the real server. */
-    private boolean register(MainActivity activity) throws Exception {
-        js(activity, "document.getElementById('login-switch').click();"
-                + "document.getElementById('login-user').value='ci_" + (System.currentTimeMillis() % 1000000000L) + "';"
+    /** Signs up the throwaway account on the real server, or signs back into it. */
+    private boolean signIn(MainActivity activity, boolean signUp) throws Exception {
+        js(activity, (signUp ? "document.getElementById('login-switch').click();" : "")
+                + "document.getElementById('login-user').value='" + account + "';"
                 + "document.getElementById('login-pass').value='ci-password-1';"
                 + "document.getElementById('login-submit').click()");
         waitFor(activity, "!!user || document.getElementById('toast-message').textContent===t('closed')", "true");
@@ -61,7 +62,12 @@ public class DeviceTest extends Instrumentation {
     /** "create" makes a new HTML project; "update" publishes a new version of it. */
     private void buildApp(MainActivity activity) throws Exception {
         boolean update = phase.equals("update");
-        js(activity, update ? "openHtml(JSON.parse(Android.projects())[0])" : "openHtml(null)");
+        if (update) {
+            // the app's data was wiped: the project and the signing key must come back from the account
+            if (!signIn(activity, false)) throw new AssertionError("cannot sign in again");
+            waitFor(activity, "JSON.parse(Android.projects()).length", "1");
+        }
+        js(activity, update ? "openForm('html', JSON.parse(Android.projects())[0])" : "openForm('html', null)");
         js(activity, "htmlFile={name:'a.html',base64:btoa(unescape(encodeURIComponent("
                 + "\"<meta charset=utf-8><h1 style='font-size:48px'>" + (update ? "الإصدار الثاني" : "يعمل ✅ MT APK")
                 + "</h1>\")))};");

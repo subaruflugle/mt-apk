@@ -15,7 +15,8 @@ var T = {
     bad_password: 'كلمة المرور 6 أحرف على الأقل', taken: 'اسم المستخدم مستخدم', wrong_password: 'كلمة المرور الحالية غير صحيحة',
     offline: 'تعذر الاتصال بالسيرفر، تأكد من الإنترنت', sessionEnded: 'انتهت الجلسة، سجل الدخول مرة أخرى',
     err_login: 'سجل الدخول أولاً', pub_login: 'تم إنشاء التطبيق لكن لم يُنشر. سجل الخروج ثم ادخل وابنِه مرة أخرى.',
-    projects: 'المشاريع', projectsSub: 'حدّث تطبيقات HTML التي صنعتها', noProjects: 'لا توجد مشاريع بعد. أي تطبيق HTML تصنعه يظهر هنا.',
+    projects: 'المشاريع', projectsSub: 'كل تطبيقاتك محفوظة في حسابك', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
+    sync_later: 'سيُحفظ في حسابك عند توفر الإنترنت',
     updateTitle: 'تحديث المشروع', edit: 'تحديث', del: 'حذف', confirmDel: 'اضغط مرة أخرى للحذف',
     keepFile: 'الملف الحالي (اختر ملفاً لتغييره)', autoUpdate: 'تحديث تلقائي للمستخدمين',
     autoUpdateHint: 'يُرفع التطبيق للسيرفر، ومن معه نسخة قديمة يُطلب منه التحديث عند فتحها',
@@ -49,7 +50,8 @@ var T = {
     bad_password: 'Password needs at least 6 characters', taken: 'Username is taken', wrong_password: 'Current password is wrong',
     offline: 'Cannot reach the server, check the internet', sessionEnded: 'Session ended, sign in again',
     err_login: 'Sign in first', pub_login: 'Built but not published. Sign out, sign in and build again.',
-    projects: 'Projects', projectsSub: 'Update the HTML apps you made', noProjects: 'No projects yet. Every HTML app you build shows up here.',
+    projects: 'Projects', projectsSub: 'All your apps, saved to your account', noProjects: 'No projects yet. Every app you build shows up here.',
+    sync_later: 'Will be saved to your account when online',
     updateTitle: 'Update project', edit: 'Update', del: 'Delete', confirmDel: 'Tap again to delete',
     keepFile: 'Current file (choose one to replace it)', autoUpdate: 'Automatic updates for users',
     autoUpdateHint: 'The app is uploaded to the server, and older copies are asked to update when opened',
@@ -110,7 +112,8 @@ function goBack() {
   }
   if ($('screen-home').classList.contains('active') || $('screen-login').classList.contains('active')) return false;
   if ($('screen-admin').classList.contains('active')) { navigateTo('screen-settings'); return true; }
-  navigateTo(editing && $('screen-html').classList.contains('active') ? 'screen-projects' : 'screen-home');
+  navigateTo(editing && ($('screen-html').classList.contains('active') || $('screen-web').classList.contains('active'))
+    ? 'screen-projects' : 'screen-home');
   return true;
 }
 
@@ -221,8 +224,15 @@ function htmlLabels() {
   status.textContent = htmlFile ? htmlFile.name : t(editing ? 'keepFile' : 'noFile');
   status.classList.toggle('text-muted', !htmlFile);
   status.classList.toggle('text-emerald-500', !!htmlFile);
-  $('html-title').setAttribute('data-i18n', editing ? 'updateTitle' : 'htmlTitle');
-  $('html-title').textContent = t(editing ? 'updateTitle' : 'htmlTitle');
+  titles();
+}
+
+function titles() {
+  ['web', 'html'].forEach(function (p) {
+    var key = editing && editing.type === (p === 'web' ? 'url' : 'html') ? 'updateTitle' : p + 'Title';
+    $(p + '-title').setAttribute('data-i18n', key);
+    $(p + '-title').textContent = t(key);
+  });
 }
 
 // ---------- account ----------
@@ -277,6 +287,7 @@ $('login-form').addEventListener('submit', function (e) {
       registering = false;
       accountLabels();
       navigateTo('screen-home');
+      bridge.sync();
     });
 });
 $('logout').addEventListener('click', function () { api('POST', '/auth/logout', {}, function () {}); signOut(); });
@@ -338,35 +349,44 @@ $('add-user').addEventListener('submit', function (e) {
 });
 
 // ---------- projects ----------
-/** Fills the HTML form: empty for a new app, or from a saved project to update it. */
-function openHtml(project) {
+/** Fills a form ('web' or 'html'): empty for a new app, or from a saved project to update it. */
+function openForm(prefix, project) {
   editing = project;
   htmlFile = null;
   $('html-file-input').value = '';
-  $('html-icon-input').value = '';
-  $('html-name').value = project ? project.appName : '';
-  $('html-pkg').value = project ? project.packageName : '';
-  $('html-pkg').readOnly = !!project;
-  $('html-pkg').classList.toggle('opacity-60', !!project);
-  $('html-vname').value = project ? project.versionName : '1.0';
-  $('html-vcode').value = project ? project.versionCode + 1 : 1;
-  $('html-auto').checked = project ? project.autoUpdate : true;
-  all('#screen-html input[data-perm]', function (b) {
+  $(prefix + '-icon-input').value = '';
+  $(prefix + '-name').value = project ? project.appName : '';
+  $(prefix + '-pkg').value = project ? project.packageName : '';
+  $(prefix + '-pkg').readOnly = !!project;
+  $(prefix + '-pkg').classList.toggle('opacity-60', !!project);
+  $(prefix + '-vname').value = project ? project.versionName : '1.0';
+  $(prefix + '-vcode').value = project ? project.versionCode + 1 : 1;
+  $(prefix + '-auto').checked = project ? project.autoUpdate : true;
+  if (prefix === 'web') $('web-url').value = project ? project.url : '';
+  all('#screen-' + prefix + ' input[data-perm]', function (b) {
     var first = b.dataset.perm.split(',')[0];
-    b.checked = project ? project.permissions.indexOf(first) >= 0 : /INTERNET$/.test(first);
+    b.checked = /INTERNET$/.test(first) && (prefix === 'web' || !project) ? true
+      : !!project && project.permissions.indexOf(first) >= 0;
   });
-  icons.html.image = null;
-  $('html-icon-img').classList.add('hidden');
-  $('html-icon-placeholder').classList.remove('hidden');
-  setIconShape('html', project && project.circle ? 'circle' : 'square');
+  icons[prefix].image = null;
+  $(prefix + '-icon-img').classList.add('hidden');
+  $(prefix + '-icon-placeholder').classList.remove('hidden');
+  setIconShape(prefix, project && project.circle ? 'circle' : 'square');
   if (project) {
     var img = new Image();
-    img.onload = function () { if (editing === project && !icons.html.image) setIconImage('html', img); };
+    img.onload = function () { if (editing === project && !icons[prefix].image) setIconImage(prefix, img); };
     img.src = 'data:image/png;base64,' + project.icon;
   }
   htmlLabels();
-  navigateTo('screen-html');
-  all('#screen-html > div', function (e) { e.scrollTop = 0; });
+  navigateTo('screen-' + prefix);
+  all('#screen-' + prefix + ' > div', function (e) { e.scrollTop = 0; });
+}
+
+/** Called from Android after the account's projects arrive. */
+function onSynced(ok) {
+  if (!$('screen-projects').classList.contains('active')) return;
+  if (!ok) showToast(t('offline'));
+  showProjects();
 }
 
 function element(tag, classes, text) {
@@ -389,13 +409,14 @@ function showProjects() {
     var info = element('div', 'min-w-0');
     info.appendChild(element('h3', 'text-base font-bold text-ink truncate', p.appName));
     info.appendChild(element('p', 'text-xs font-mono text-muted truncate', p.packageName));
+    if (p.type === 'url') info.appendChild(element('p', 'text-xs font-mono text-muted truncate', p.url));
     info.appendChild(element('p', 'text-xs font-mono text-muted', 'v' + p.versionName + ' (' + p.versionCode + ')'));
     top.appendChild(icon); top.appendChild(info);
     var row = element('div', 'flex gap-2');
     var edit = element('button', 'btn-press flex-1 py-2.5 rounded-xl bg-brand text-white text-sm font-bold', t('edit'));
     var del = element('button', 'btn-press px-4 py-2.5 rounded-xl bg-card border border-borderSubtle text-muted text-sm font-bold', t('del'));
     edit.type = del.type = 'button';
-    edit.addEventListener('click', function () { openHtml(p); });
+    edit.addEventListener('click', function () { openForm(p.type === 'url' ? 'web' : 'html', p); });
     var armed = false;
     del.addEventListener('click', function () {
       if (!armed) { armed = true; del.textContent = t('confirmDel'); return; }
@@ -445,10 +466,10 @@ function collect(prefix) {
     spec.url = url && url.indexOf('://') < 0 ? 'https://' + url : url;
   } else {
     spec.html = htmlFile ? htmlFile.base64 : null;
-    spec.projectId = editing ? editing.id : '';
-    spec.autoUpdate = $('html-auto').checked;
-    spec.circle = icons.html.circle;
   }
+  spec.projectId = editing ? editing.id : '';
+  spec.autoUpdate = $(prefix + '-auto').checked;
+  spec.circle = icons[prefix].circle;
   return spec;
 }
 
@@ -458,10 +479,12 @@ function onBuilt(error, fileName, note) {
     openDialog(t('ready'), fileName, true);
     $('dialog-note').textContent = note ? t(note) : '';
     // building again from this form must update the same project, not create a second one
-    if ($('screen-html').classList.contains('active')) {
-      var pkg = $('html-pkg').value.trim();
+    var prefix = $('screen-web').classList.contains('active') ? 'web'
+      : $('screen-html').classList.contains('active') ? 'html' : null;
+    if (prefix) {
+      var pkg = $(prefix + '-pkg').value.trim();
       var saved = JSON.parse(bridge.projects()).filter(function (p) { return p.packageName === pkg; })[0];
-      if (saved) { editing = saved; $('html-pkg').readOnly = true; htmlLabels(); }
+      if (saved) { editing = saved; $(prefix + '-pkg').readOnly = true; htmlLabels(); }
     }
     return;
   }
@@ -473,8 +496,9 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-go],[data-open],[data-shape],[data-set],[data-build]');
   if (!b) return;
   var d = b.dataset;
-  if (d.go === 'screen-html') openHtml(null);
-  else if (d.go === 'screen-projects') { editing = null; navigateTo(d.go); showProjects(); }
+  if (d.go === 'screen-html') openForm('html', null);
+  else if (d.go === 'screen-web') openForm('web', null);
+  else if (d.go === 'screen-projects') { editing = null; navigateTo(d.go); showProjects(); bridge.sync(); }
   else if (d.go === 'screen-admin') { navigateTo(d.go); loadUsers(); }
   else if (d.go) navigateTo(d.go);
   else if (d.open) $(d.open).click();
@@ -500,7 +524,7 @@ applySettings();
 if (!user) navigateTo('screen-login');
 else api('GET', '/auth/me', null, function (error, data) {
   // offline keeps the saved session; a rejected one is handled in onApi
-  if (!error) { user = { name: data.username, admin: data.admin }; accountLabels(); }
+  if (!error) { user = { name: data.username, admin: data.admin }; accountLabels(); bridge.sync(); }
 });
 setTimeout(function () {
   $('splash').classList.add('done');
