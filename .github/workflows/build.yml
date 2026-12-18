@@ -49,7 +49,8 @@ jobs:
           echo "KEYSTORE_PASSWORD=$PASS" >> $GITHUB_ENV
           # run_number only grows, so each release is newer than the previous one
           echo "BUILD_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))" >> $GITHUB_ENV
-          echo "BUILD_VERSION_NAME=1.0.$GITHUB_RUN_NUMBER" >> $GITHUB_ENV
+          VERSION_NAME=$(sed -n 's/^VERSION_NAME=//p' app.properties)
+          echo "BUILD_VERSION_NAME=$VERSION_NAME" >> $GITHUB_ENV
       - run: ./build.sh && ./test.sh
       - name: Enable KVM
         run: |
