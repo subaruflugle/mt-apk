@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحميل MT APK</title><meta name="theme-color" content="#07080c">
+<style>
+:root{--bg:#07080c;--card:#14161c;--line:#2a2d36;--ink:#fff;--muted:#94a3b8;--brand:#E11D48}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(700px 500px at 50% 10%,#E11D4840,transparent 70%),var(--bg);color:var(--ink);font-family:Tajawal,"Segoe UI",Tahoma,sans-serif}
+main{width:100%;max-width:420px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:34px 24px}
+.logo{width:96px;height:96px;border-radius:50%;box-shadow:0 0 50px #E11D4888}
+h1{font-size:30px;margin:16px 0 4px}h1 b{color:var(--brand)}
+.sub{color:var(--muted);font-size:15px}
+.ring{position:relative;width:170px;height:170px;margin:26px auto 14px}
+.ring svg{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}
+.ring .bg{stroke:var(--line)}.ring .fg{stroke:var(--brand);stroke-linecap:round;stroke-dasharray:452.4;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+.num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800}
+#msg{font-size:17px;min-height:26px}
+.btn{display:none;margin-top:16px;background:var(--brand);color:#fff;text-decoration:none;font-weight:800;border-radius:16px;padding:14px 28px;font-size:17px}
+.btn.on{display:inline-block}
+.meta{margin-top:20px;color:var(--muted);font-size:13px;line-height:1.9}
+</style></head><body><main>
+<img class="logo" alt="MT APK" src="https://raw.githubusercontent.com/subaruflugle/mt-apk/main/app/res/drawable-nodpi/logo.png">
+<h1>MT <b>APK</b></h1><p class="sub">اصنع تطبيقك من موبايلك</p>
+<div class="ring"><svg width="170" height="170" viewBox="0 0 170 170"><circle class="bg" cx="85" cy="85" r="72"/><circle class="fg" id="fg" cx="85" cy="85" r="72"/></svg><div class="num" id="num">15</div></div>
+<p id="msg">التحميل هيبدأ تلقائياً بعد <span id="n">15</span> ثانية</p>
+<a class="btn" id="btn" href="https://github.com/subaruflugle/mt-apk/releases/latest/download/mt-apk.apk">لو التحميل ما بدأش اضغط هنا</a>
+<p class="meta" id="meta">جاري معرفة أحدث إصدار…</p>
+<p class="meta">أندرويد 7.0 فأحدث. لو ظهر تحذير، اسمح بالتثبيت من هذا المتصفح.</p>
+</main>
+<script>
+(function(){
+var DL="https://github.com/subaruflugle/mt-apk/releases/latest/download/mt-apk.apk";
+var total=15,left=total,fg=document.getElementById("fg");
+function set(){document.getElementById("num").textContent=left;document.getElementById("n").textContent=left;fg.style.strokeDashoffset=String(452.4*(1-left/total));}
+set();
+fetch("https://api.github.com/repos/subaruflugle/mt-apk/releases/latest").then(function(r){return r.json()}).then(function(j){
+  var a=(j.assets||[])[0],mb=a?(a.size/1048576).toFixed(1)+" MB":"";
+  document.getElementById("meta").textContent="أحدث إصدار: "+(j.name||j.tag_name)+(mb?" · "+mb:"");
+}).catch(function(){document.getElementById("meta").textContent="أحدث إصدار";});
+var t=setInterval(function(){
+  left--;set();
+  if(left<=0){clearInterval(t);document.getElementById("msg").textContent="جاري التحميل…";document.getElementById("btn").className="btn on";location.href=DL;}
+},1000);
+})();
+</script></body></html>
