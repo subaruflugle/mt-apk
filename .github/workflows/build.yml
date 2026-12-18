@@ -31,6 +31,7 @@ jobs:
           mkdir -p ads-out
           cp ads/app/build/outputs/apk/debug/app-debug.apk ads-out/template-ads.apk
           ls -l ads-out
+          unzip -l ads-out/template-ads.apk | grep -iE 'png|xml|dex|arsc|\.so' | head -60
       - name: Signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
