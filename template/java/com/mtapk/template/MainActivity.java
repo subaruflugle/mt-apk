@@ -22,7 +22,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import org.json.JSONObject;
@@ -37,15 +37,17 @@ import java.util.List;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.local";
     private WebView web;
+    private LinearLayout root;
     private ValueCallback<Uri[]> fileCallback;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        FrameLayout root = new FrameLayout(this);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setFitsSystemWindows(true);
         web = new WebView(this);
-        root.addView(web);
+        root.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
 
         WebSettings s = web.getSettings();
@@ -151,6 +153,7 @@ public class MainActivity extends Activity {
             // An https origin lets camera/location work; without INTERNET fall back to the asset file.
             else if (declared().contains(Manifest.permission.INTERNET)) web.loadUrl("https://" + HOST + "/index.html");
             else web.loadUrl("file:///android_asset/site/index.html");
+            Ads.init(this, root, web, config.optJSONObject("ads"), config.isNull("url"));
             if (config.has("update")) new Updater(this, config.getString("update")).start();
         } catch (Exception e) {
             web.loadData("config error", "text/plain", "UTF-8");
@@ -187,6 +190,24 @@ public class MainActivity extends Activity {
             fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             fileCallback = null;
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Ads.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        Ads.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        Ads.onDestroy();
+        super.onDestroy();
     }
 
     @Override

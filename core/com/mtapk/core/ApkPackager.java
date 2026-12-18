@@ -29,6 +29,11 @@ public final class ApkPackager {
             permissions.add("android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION");
         }
 
+        if (spec.ads != null) {
+            permissions.add("android.permission.INTERNET");
+            permissions.add("android.permission.ACCESS_NETWORK_STATE");
+        }
+
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         ZipOutputStream zip = new ZipOutputStream(bytes);
         ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(template));
@@ -43,7 +48,8 @@ public final class ApkPackager {
         }
         if (!iconReplaced) throw new IOException("template icon not found");
         String config = "{\"url\":" + (spec.html == null ? quote(spec.url) : "null")
-                + (spec.updateUrl == null ? "" : ",\"update\":" + quote(spec.updateUrl)) + "}";
+                + (spec.updateUrl == null ? "" : ",\"update\":" + quote(spec.updateUrl))
+                + (spec.ads == null ? "" : ",\"ads\":" + spec.ads.toJson(spec.html != null)) + "}";
         put(zip, bytes, "assets/config.json", config.getBytes(StandardCharsets.UTF_8), false);
         if (spec.html != null) put(zip, bytes, "assets/site/index.html", spec.html, false);
         zip.close();

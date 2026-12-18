@@ -2,3 +2,8 @@ build/
 screens/
 *.p12
 *.jks
+ads-out/
+ads/.gradle/
+ads/app/build/
+ads/build/
+.gradle/

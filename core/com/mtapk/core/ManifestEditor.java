@@ -14,8 +14,17 @@ final class ManifestEditor {
     static final String PKG = "com.mtapk.template";
     static final String LABEL = "__MT_APP_NAME__";
     static final String VERSION = "__MT_VERSION__";
+    /** Placeholders that only the ads template has. */
+    static final String ADMOB_APP = "__MT_ADMOB_APP__", STARTIO_APP = "__MT_STARTIO_APP__";
+    /** The permissions the plain template declares: only these can be switched off by the user. */
+    private static final Set<String> USER_PERMISSIONS = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.CAMERA",
+            "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS",
+            "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.VIBRATE",
+            "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"));
     private static final int STRING_POOL = 0x0001, START_ELEMENT = 0x0102, END_ELEMENT = 0x0103;
-    private static final int ATTR_NAME = 0x01010003, ATTR_VERSION_CODE = 0x0101021b;
+    private static final int ATTR_NAME = 0x01010003, ATTR_VERSION_CODE = 0x0101021b, ATTR_ORIENTATION = 0x0101001e;
 
     static byte[] edit(byte[] xml, Spec spec, Set<String> keptPermissions) throws IOException {
         ByteBuffer in = ByteBuffer.wrap(xml).order(ByteOrder.LITTLE_ENDIAN);
@@ -37,6 +46,9 @@ final class ManifestEditor {
                 for (int i = 0; i < out.size(); i++) {
                     String s = out.get(i);
                     if (s.equals(PKG)) { out.set(i, spec.packageName); replaced |= 1; }
+                    else if (s.equals(ADMOB_APP)) out.set(i, spec.ads != null ? spec.ads.admobApp() : Spec.Ads.TEST_ADMOB_APP);
+                    else if (s.equals(STARTIO_APP)) out.set(i, spec.ads != null ? spec.ads.startioApp() : "0");
+                    else if (renamed(s)) out.set(i, spec.packageName + s.substring(PKG.length()));
                     else if (s.equals(LABEL)) { out.set(i, spec.appName.trim()); replaced |= 2; }
                     else if (s.equals(VERSION)) { out.set(i, spec.versionName.trim()); replaced |= 4; }
                 }
@@ -54,7 +66,9 @@ final class ManifestEditor {
                     int name = c.getInt(a + 4);
                     int id = name < resIds.length ? resIds[name] : 0;
                     if (id == ATTR_VERSION_CODE) c.putInt(a + 16, spec.versionCode);
+                    if (id == ATTR_ORIENTATION && element.equals("activity")) c.putInt(a + 16, orientation(spec.orientation));
                     if (id == ATTR_NAME && element.equals("uses-permission")
+                            && USER_PERMISSIONS.contains(strings.get(c.getInt(a + 8)))
                             && !keptPermissions.contains(strings.get(c.getInt(a + 8)))) skipping = true;
                 }
             }
@@ -66,6 +80,25 @@ final class ManifestEditor {
         ByteBuffer out = ByteBuffer.allocate(8 + body.size()).order(ByteOrder.LITTLE_ENDIAN);
         out.putShort((short) 0x0003).putShort((short) 8).putInt(8 + body.size()).put(body.toByteArray());
         return out.array();
+    }
+
+    /**
+     * Libraries add things named after the app's package (provider authorities, signature permissions).
+     * Two apps made from one template must not share them, so they follow the package. The template's own
+     * classes (com.mtapk.template.MainActivity) keep their name: they start with a capital and have lower case letters.
+     */
+    private static boolean renamed(String s) {
+        if (!s.startsWith(PKG + ".") || s.length() == PKG.length() + 1) return false;
+        String rest = s.substring(PKG.length() + 1);
+        if (!rest.matches("[A-Za-z0-9_.-]+")) return false;
+        return Character.isLowerCase(rest.charAt(0)) || rest.matches("[A-Z0-9_]+");
+    }
+
+    /** Values of android:screenOrientation: unspecified, sensorPortrait, sensorLandscape. */
+    private static int orientation(String name) {
+        if ("portrait".equals(name)) return 7;
+        if ("landscape".equals(name)) return 6;
+        return -1;
     }
 
     private static List<String> readPool(ByteBuffer c) {

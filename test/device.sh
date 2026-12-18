@@ -17,7 +17,8 @@ adb shell am start -W -n com.mtapk.builder/.MainActivity
 sleep 5; adb exec-out screencap -p > screens/builder.png
 adb shell pidof com.mtapk.builder
 CI_USER=ci_$(date +%s | tail -c 9)
-adb shell am instrument -w -e user $CI_USER com.mtapk.devicetest/com.mtapk.builder.DeviceTest | tee $D/result.txt
+CI_PHONE=010$(date +%s | tail -c 9 | cut -c1-8)
+adb shell am instrument -w -e user $CI_USER -e phone $CI_PHONE com.mtapk.devicetest/com.mtapk.builder.DeviceTest | tee $D/result.txt
 if grep -q SKIPPED $D/result.txt; then exit 0; fi
 grep -q GENERATED $D/result.txt
 adb root; adb wait-for-device
@@ -30,21 +31,17 @@ adb shell pidof com.example.devicesample
 ! adb logcat -d | grep -A5 "FATAL EXCEPTION"
 
 # publish version 2 and check that the installed version 1 updates itself
-adb shell am force-stop com.example.devicesample
-run_phase() { adb shell am instrument -w -e user $CI_USER -e phase $1 com.mtapk.devicetest/com.mtapk.builder.DeviceTest | tee $D/$1.txt; grep -q GENERATED $D/$1.txt; }
-adb shell pm clear com.mtapk.builder # like a fresh install
+# a fresh install signs in again: the project must come back, and a free account must not be able to update it
+run_phase() { adb shell am instrument -w -e user $CI_USER -e phone $CI_PHONE -e phase $1 com.mtapk.devicetest/com.mtapk.builder.DeviceTest | tee $D/$1.txt; grep -q GENERATED $D/$1.txt; }
+# an app made from the ads template (Google's test ids) must start and stay up
+if [ -f build/test/real/ads.apk ]; then
+  adb install build/test/real/ads.apk
+  adb logcat -c
+  adb shell am start -W -n com.example.adsample/com.mtapk.template.MainActivity
+  sleep 12; adb exec-out screencap -p > screens/ads.png
+  adb shell pidof com.example.adsample
+  ! adb logcat -d | grep -A8 "FATAL EXCEPTION"
+fi
+adb shell pm clear com.mtapk.builder
 run_phase update
-sleep 75 # the server's storage can serve the old version for up to a minute
-adb shell appops set com.example.devicesample REQUEST_INSTALL_PACKAGES allow
-adb shell am start -W -n com.example.devicesample/com.mtapk.template.MainActivity
-for i in $(seq 1 30); do
-  sleep 3
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null || true
-  XY=$(adb shell cat /sdcard/ui.xml | python3 -c 'import re,sys
-m=re.search(r"resource-id=\"android:id/button1\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"",sys.stdin.read())
-if m: a,b,c,d=map(int,m.groups()); print((a+c)//2,(b+d)//2)')
-  [ -n "$XY" ] && { adb exec-out screencap -p > screens/update-prompt.png; adb shell input tap $XY; break; }
-done
-for i in $(seq 1 20); do sleep 3; adb shell dumpsys package com.example.devicesample | grep -q "versionCode=2 " && break; done
-adb shell dumpsys package com.example.devicesample | grep "versionCode=2 "
 run_phase delete

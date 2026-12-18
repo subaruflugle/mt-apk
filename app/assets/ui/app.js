@@ -1,10 +1,39 @@
 'use strict';
 var $ = function (id) { return document.getElementById(id); };
 var all = function (q, fn) { Array.prototype.forEach.call(document.querySelectorAll(q), fn); };
-var bridge = window.Android; // provided by MainActivity
+var raw = window.Android, bridge = null, boot = {};
+if (raw) {
+  // The native side hands its secret to this page once; the preview frame cannot get it.
+  boot = JSON.parse(raw.info());
+  bridge = {};
+  ['saveSettings', 'build', 'api', 'signOut', 'sync', 'projects', 'deleteProject', 'install', 'save', 'device',
+   'openUrl', 'projectHtml', 'saveDraft', 'loadDraft'].forEach(function (name) {
+    bridge[name] = function () { return raw[name].apply(raw, [boot.secret].concat([].slice.call(arguments))); };
+  });
+}
 
 var T = {
   ar: {
+    plans: 'الاشتراكات', freePlan: 'مجاني', plan_week: 'اشتراك أسبوعي', plan_month: 'اشتراك شهري', plan_year: 'اشتراك سنوي',
+    short_week: 'أسبوعي', short_month: 'شهري', short_year: 'سنوي', cancelSub: 'إلغاء الاشتراك', current: 'اشتراكك الحالي',
+    buildsUsed: 'التطبيقات المنشأة', expiresOn: 'ينتهي في', subOnly: 'هذه الميزة للمشتركين فقط',
+    feat_builds: 'إنشاء {n} تطبيق', feat_update: 'تحديث تطبيقات HTML والمشاريع والتحديث التلقائي', feat_badge: 'شارة مميزة بجانب اسمك',
+    freeFeat: 'المجاني: إنشاء 5 تطبيقات، بدون تحديثات',
+    plansNote: 'اضغط على الباقة لمحادثة الأدمن على واتساب، وابعت له اسم المستخدم بعد الدفع ليفعّل اشتراكك. عند انتهاء الاشتراك تُلغى المزايا.',
+    waMessage: 'مرحباً، أريد الاشتراك في الباقة ({plan}) بسعر {price}.\nاسم المستخدم: {user}',
+    phone: 'رقم الهاتف', phoneLabel: 'الهاتف', bad_phone: 'اكتب رقم هاتف صحيح', device_used: 'هذا الجهاز عليه حساب بالفعل',
+    phone_used: 'رقم الهاتف مستخدم في حساب آخر', err_sub: 'تحديث التطبيقات للمشتركين فقط',
+    err_quota: 'وصلت للحد الأقصى لإنشاء التطبيقات، اشترك للمزيد',
+    orientation: 'اتجاه الشاشة', portrait: 'طولي', landscape: 'عرضي', auto: 'تلقائي',
+    addAds: 'إضافة إعلانات', addAdsHint: 'AdMob أو Start.io — للمشتركين فقط', adsAppId: 'معرّف التطبيق (App ID)',
+    adsBanner: 'إعلان بانر', adsInter: 'إعلان بيني (ملء الشاشة)', adsRewarded: 'إعلان بمكافأة (يظهر عند استدعاء MTAds.showRewarded())',
+    adsRewardedHint: 'في كود الصفحة: MTAds.showRewarded() ثم window.onMTReward = function(){ ... } لتعطي المكافأة',
+    adsOn: 'مفعّل', adsTop: 'أعلى', adsBottom: 'أسفل', adsEvery: 'كل كم دقيقة (0 = عند الفتح فقط)',
+    adsNote: 'المعرّفات من حسابك في AdMob أو Start.io. استخدم معرّفات حقيقية فقط عند النشر.',
+    err_ads: 'بيانات الإعلانات ناقصة أو غير صحيحة (معرّف التطبيق وإعلان واحد على الأقل)',
+    err_ads_sub: 'الإعلانات للمشتركين فقط', err_ads_missing: 'قالب الإعلانات غير موجود في هذا الإصدار',
+    editorTitle: 'محرر HTML', editorSub: 'اكتب الكود وشاهد المعاينة', tabCode: 'الكود', tabPreview: 'المعاينة',
+    openFile: 'فتح ملف', template: 'قالب', toApp: 'تجميع', code: 'الكود',
     login: 'تسجيل الدخول', signin: 'دخول', signup: 'إنشاء حساب جديد', register: 'إنشاء الحساب', haveAccount: 'عندي حساب',
     username: 'اسم المستخدم', password: 'كلمة المرور', account: 'الحساب', users: 'المستخدمون', logout: 'تسجيل الخروج',
     oldPass: 'كلمة المرور الحالية', newPass: 'كلمة المرور الجديدة', changePass: 'تغيير كلمة المرور', passChanged: 'تم تغيير كلمة المرور',
@@ -40,6 +69,26 @@ var T = {
     err_url: 'اكتب رابط موقع صحيح', err_html: 'اختر ملف HTML', err_icon: 'اختر صورة التطبيق'
   },
   en: {
+    plans: 'Subscriptions', freePlan: 'Free', plan_week: 'Weekly plan', plan_month: 'Monthly plan', plan_year: 'Yearly plan',
+    short_week: 'Weekly', short_month: 'Monthly', short_year: 'Yearly', cancelSub: 'Cancel plan', current: 'Your plan',
+    buildsUsed: 'Apps created', expiresOn: 'Ends on', subOnly: 'This feature is for subscribers only',
+    feat_builds: 'Create {n} apps', feat_update: 'Update HTML apps and projects, plus automatic updates', feat_badge: 'A badge next to your name',
+    freeFeat: 'Free: create 5 apps, no updates',
+    plansNote: 'Tap a plan to chat with the admin on WhatsApp and send your username after paying. The plan is activated for you, and its features end when it expires.',
+    waMessage: 'Hello, I want to subscribe to the {plan} for {price}.\nUsername: {user}',
+    phone: 'Phone number', phoneLabel: 'Phone', bad_phone: 'Enter a valid phone number', device_used: 'This device already has an account',
+    phone_used: 'This phone number is used by another account', err_sub: 'Updating apps is for subscribers only',
+    err_quota: 'You reached the limit of apps you can create, subscribe for more',
+    orientation: 'Screen orientation', portrait: 'Portrait', landscape: 'Landscape', auto: 'Auto',
+    addAds: 'Add ads', addAdsHint: 'AdMob or Start.io — subscribers only', adsAppId: 'App ID',
+    adsBanner: 'Banner ad', adsInter: 'Interstitial ad (full screen)', adsRewarded: 'Rewarded ad (shown by MTAds.showRewarded())',
+    adsRewardedHint: 'In the page code: call MTAds.showRewarded(), then set window.onMTReward = function(){ ... } to give the reward',
+    adsOn: 'On', adsTop: 'Top', adsBottom: 'Bottom', adsEvery: 'Every how many minutes (0 = only when opened)',
+    adsNote: 'Take the ids from your AdMob or Start.io account. Use real ids only when you publish.',
+    err_ads: 'The ads settings are incomplete or wrong (App ID and at least one ad)',
+    err_ads_sub: 'Ads are for subscribers only', err_ads_missing: 'This version has no ads template',
+    editorTitle: 'HTML editor', editorSub: 'Write code and preview it', tabCode: 'Code', tabPreview: 'Preview',
+    openFile: 'Open file', template: 'Template', toApp: 'Build', code: 'Code',
     login: 'Sign in', signin: 'Sign in', signup: 'Create a new account', register: 'Create account', haveAccount: 'I have an account',
     username: 'Username', password: 'Password', account: 'Account', users: 'Users', logout: 'Sign out',
     oldPass: 'Current password', newPass: 'New password', changePass: 'Change password', passChanged: 'Password changed',
@@ -80,6 +129,10 @@ var htmlFile = null; // {name, base64}
 var editing = null; // saved project being updated
 var user = null; // {name, admin} when signed in
 var registering = false;
+var billing = null; // /billing/status
+var orient = { web: 'auto', html: 'auto' };
+var adsUi = { web: { provider: 'admob', top: false }, html: { provider: 'admob', top: false } };
+var editorProject = null, fromEditor = false;
 
 function t(key) { return T[lang][key] || key; }
 
@@ -111,9 +164,10 @@ function goBack() {
     return true;
   }
   if ($('screen-home').classList.contains('active') || $('screen-login').classList.contains('active')) return false;
+  if ($('screen-editor').classList.contains('active')) { navigateTo(editorProject ? 'screen-projects' : 'screen-home'); return true; }
   if ($('screen-admin').classList.contains('active')) { navigateTo('screen-settings'); return true; }
-  navigateTo(editing && ($('screen-html').classList.contains('active') || $('screen-web').classList.contains('active'))
-    ? 'screen-projects' : 'screen-home');
+  var form = $('screen-html').classList.contains('active') || $('screen-web').classList.contains('active');
+  navigateTo(form && fromEditor ? 'screen-editor' : editing && form ? 'screen-projects' : 'screen-home');
   return true;
 }
 
@@ -260,11 +314,14 @@ function accountLabels() {
   $('login-switch').textContent = t(registering ? 'haveAccount' : 'signup');
   $('account-name').textContent = user ? user.name : '';
   $('open-admin').classList.toggle('hidden', !(user && user.admin));
+  $('login-phone').classList.toggle('hidden', !registering);
+  renderBilling();
 }
 
 function signOut() {
   bridge.signOut();
   user = null;
+  billing = null;
   editing = null;
   registering = false;
   closeDialog();
@@ -278,8 +335,9 @@ $('login-form').addEventListener('submit', function (e) {
   var button = $('login-submit');
   if (button.disabled) return;
   button.disabled = true;
-  api('POST', registering ? '/auth/register' : '/auth/login',
-    { username: $('login-user').value.trim().toLowerCase(), password: $('login-pass').value }, function (error, data) {
+  var body = { username: $('login-user').value.trim().toLowerCase(), password: $('login-pass').value };
+  if (registering) { body.phone = $('login-phone').value.trim(); body.device = bridge ? bridge.device() : ''; }
+  api('POST', registering ? '/auth/register' : '/auth/login', body, function (error, data) {
       button.disabled = false;
       if (error) { showToast(t(error)); return; }
       user = { name: data.username, admin: data.admin };
@@ -288,6 +346,7 @@ $('login-form').addEventListener('submit', function (e) {
       accountLabels();
       navigateTo('screen-home');
       bridge.sync();
+      loadBilling();
     });
 });
 $('logout').addEventListener('click', function () { api('POST', '/auth/logout', {}, function () {}); signOut(); });
@@ -300,6 +359,144 @@ $('password-form').addEventListener('submit', function (e) {
   });
 });
 
+// ---------- subscriptions ----------
+var PLANS = [
+  { id: 'week', price: '$3', limit: 10 },
+  { id: 'month', price: '$11.99', limit: 15 },
+  { id: 'year', price: '$39.99', limit: 300 }
+];
+var GEMS = { week: ['#FFFFFF', '#94A3B8'], month: ['#3B82F6', '#1D4ED8'], year: ['#FACC15', '#CA8A04'] };
+
+/** A constant SVG: white for weekly, blue for monthly, yellow for yearly, an outline for no plan. */
+function gemSvg(plan) {
+  var c = GEMS[plan];
+  return '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="' + (c ? c[0] : 'none') + '" stroke="' + (c ? c[1] : 'currentColor') +
+    '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M10 3 8 9l4 12 4-12-2-6"/></svg>';
+}
+function dateText(ms) { return new Date(ms).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB'); }
+function isPaid() { return !billing || billing.active || billing.admin; } // unknown: let the server decide
+
+function loadBilling() {
+  if (!user) return;
+  api('GET', '/billing/status', null, function (error, data) { if (!error) { billing = data; renderBilling(); } });
+}
+
+function renderBilling() {
+  var plan = billing && billing.active ? billing.plan : null;
+  $('home-gem').innerHTML = gemSvg(plan);
+  $('account-badge').innerHTML = plan ? gemSvg(plan) : '';
+  $('plan-badge').innerHTML = gemSvg(plan);
+  $('plan-name').textContent = billing && billing.admin ? t('adminTag') : plan ? t('plan_' + plan) : t('freePlan');
+  var detail = '';
+  if (billing && !billing.admin) {
+    detail = t('buildsUsed') + ': ' + billing.used + ' / ' + billing.limit;
+    if (plan) detail += ' · ' + t('expiresOn') + ' ' + dateText(billing.expires);
+  }
+  $('plan-detail').textContent = detail;
+  var list = $('plan-list');
+  list.textContent = '';
+  PLANS.forEach(function (p) {
+    var card = element('button', 'btn-press w-full text-start rounded-2xl border p-4 space-y-2 bg-surface/90 ' +
+      (plan === p.id ? 'border-brand' : 'border-borderSubtle'));
+    card.type = 'button';
+    var top = element('div', 'flex items-center gap-2');
+    var gem = element('span', ''); gem.innerHTML = gemSvg(p.id);
+    top.appendChild(gem);
+    top.appendChild(element('span', 'flex-1 text-base font-bold text-ink', t('plan_' + p.id) + (plan === p.id ? ' ✓' : '')));
+    top.appendChild(element('span', 'text-base font-bold text-brand', p.price));
+    card.appendChild(top);
+    [t('feat_builds').replace('{n}', p.limit), t('feat_update'), t('feat_badge')].forEach(function (line) {
+      card.appendChild(element('p', 'text-xs text-muted', '• ' + line));
+    });
+    card.addEventListener('click', function () { subscribe(p); });
+    list.appendChild(card);
+  });
+  list.appendChild(element('p', 'text-xs text-muted text-center', t('freeFeat')));
+}
+
+function subscribe(p) {
+  var number = billing && billing.whatsapp;
+  if (!number) { showToast(t('offline')); loadBilling(); return; }
+  var text = t('waMessage').replace('{plan}', t('plan_' + p.id)).replace('{price}', p.price).replace('{user}', user.name);
+  bridge.openUrl('https://wa.me/' + number + '?text=' + encodeURIComponent(text));
+}
+
+// ---------- html editor ----------
+var STARTER = '<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<head>\n<meta charset="UTF-8">\n' +
+  '<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>تطبيقي</title>\n<style>\n' +
+  '  body{font-family:sans-serif;margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;' +
+  'justify-content:center;gap:16px;background:#0f172a;color:#fff}\n' +
+  '  button{padding:12px 28px;border:0;border-radius:14px;background:#e11d48;color:#fff;font-size:18px}\n' +
+  '</style>\n</head>\n<body>\n  <h1>مرحباً بالعالم 👋</h1>\n' +
+  '  <button onclick="this.textContent=\'تم الضغط ✅\'">اضغط هنا</button>\n</body>\n</html>\n';
+var previewRuns = 0, draftTimer;
+
+function b64(text) {
+  var bytes = new TextEncoder().encode(text), s = '';
+  for (var i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return btoa(s);
+}
+function unb64(data) {
+  var s = atob(data), bytes = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function showTab(tab) {
+  all('[data-tab]', function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
+  $('editor-code').classList.toggle('hidden', tab !== 'code');
+  $('editor-preview').classList.toggle('hidden', tab !== 'preview');
+  if (tab === 'preview') $('preview-frame').src = 'preview.html?' + (++previewRuns);
+}
+
+/** project: a saved HTML project whose code is edited, or null for a new page. */
+function openEditor(project) {
+  editorProject = project;
+  $('editor-text').value = project ? unb64(bridge.projectHtml(project.id)) : (bridge && bridge.loadDraft()) || STARTER;
+  showTab('code');
+  navigateTo('screen-editor');
+}
+
+window.addEventListener('message', function (e) {
+  var frame = $('preview-frame');
+  if (e.source === frame.contentWindow && e.data === 'ready') frame.contentWindow.postMessage($('editor-text').value, '*');
+});
+
+function insertText(text) {
+  var box = $('editor-text');
+  box.focus();
+  box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end');
+  box.dispatchEvent(new Event('input'));
+}
+['<', '>', '/', '"', '=', '{', '}', '(', ')', ';', ':', '#', '  '].forEach(function (key) {
+  var b = element('button', 'btn-press shrink-0 min-w-[2.5rem] px-3 py-2 rounded-lg bg-card border border-borderSubtle text-sm font-mono text-ink', key.trim() || 'Tab');
+  b.type = 'button';
+  b.addEventListener('pointerdown', function (e) { e.preventDefault(); }); // keep the keyboard open
+  b.addEventListener('click', function () { insertText(key); });
+  $('editor-keys').appendChild(b);
+});
+$('editor-text').addEventListener('input', function () {
+  clearTimeout(draftTimer);
+  if (!editorProject) draftTimer = setTimeout(function () { if (bridge) bridge.saveDraft(this.value); }.bind(this), 600);
+});
+$('editor-template').addEventListener('click', function () { $('editor-text').value = STARTER; $('editor-text').dispatchEvent(new Event('input')); });
+$('editor-file').addEventListener('change', function () {
+  var file = this.files && this.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () { $('editor-text').value = String(reader.result); $('editor-text').dispatchEvent(new Event('input')); };
+  reader.readAsText(file);
+  this.value = '';
+});
+$('editor-build').addEventListener('click', function () {
+  var code = $('editor-text').value;
+  if (!code.trim()) return;
+  openForm('html', editorProject);
+  fromEditor = true;
+  htmlFile = { name: 'index.html', base64: b64(code) };
+  htmlLabels();
+});
+
 // ---------- admin ----------
 function loadUsers() {
   api('GET', '/admin/users', null, function (error, data) {
@@ -308,11 +505,18 @@ function loadUsers() {
     var list = $('user-list');
     list.textContent = '';
     data.users.forEach(function (u) {
-      var card = element('div', 'bg-surface/90 border border-borderSubtle rounded-2xl p-3 flex items-center gap-2');
+      var card = element('div', 'bg-surface/90 border border-borderSubtle rounded-2xl p-3 space-y-2');
+      var row = element('div', 'flex items-center gap-2');
       var info = element('div', 'min-w-0 flex-1');
-      info.appendChild(element('p', 'text-sm font-mono font-bold text-ink truncate', u.username));
+      var name = element('p', 'text-sm font-mono font-bold text-ink truncate flex items-center gap-1.5');
+      var gemBox = element('span', ''); gemBox.innerHTML = u.plan ? gemSvg(u.plan) : '';
+      name.appendChild(gemBox); name.appendChild(document.createTextNode(u.username));
+      info.appendChild(name);
+      if (u.phone) info.appendChild(element('p', 'text-xs font-mono text-muted', t('phoneLabel') + ': ' + u.phone));
+      if (u.plan) info.appendChild(element('p', 'text-xs text-muted', t('short_' + u.plan) + ' · ' + t('expiresOn') + ' ' + dateText(u.expires)));
       if (u.admin || u.disabled) info.appendChild(element('p', 'text-xs text-brand', t(u.admin ? 'adminTag' : 'blocked')));
-      card.appendChild(info);
+      row.appendChild(info);
+      card.appendChild(row);
       if (!u.admin) {
         var toggle = element('button', 'btn-press px-3 py-2 rounded-xl bg-card border border-borderSubtle text-xs font-bold text-ink', t(u.disabled ? 'unblock' : 'block'));
         var del = element('button', 'btn-press px-3 py-2 rounded-xl bg-brand text-white text-xs font-bold', t('del'));
@@ -325,7 +529,18 @@ function loadUsers() {
           if (!armed) { armed = true; del.textContent = t('confirmDel'); return; }
           api('DELETE', '/admin/users/' + u.username, null, afterAdmin);
         });
-        card.appendChild(toggle); card.appendChild(del);
+        row.appendChild(toggle); row.appendChild(del);
+        var plansRow = element('div', 'flex gap-1.5');
+        ['week', 'month', 'year', 'none'].forEach(function (plan) {
+          var on = u.plan === plan;
+          var b = element('button', 'btn-press flex-1 py-2 rounded-xl text-xs font-bold border ' +
+            (on ? 'bg-brand text-white border-brand' : 'bg-card text-ink border-borderSubtle'),
+            t(plan === 'none' ? 'cancelSub' : 'short_' + plan));
+          b.type = 'button';
+          b.addEventListener('click', function () { api('POST', '/admin/users/' + u.username, { plan: plan }, afterAdmin); });
+          plansRow.appendChild(b);
+        });
+        card.appendChild(plansRow);
       }
       list.appendChild(card);
     });
@@ -352,6 +567,9 @@ $('add-user').addEventListener('submit', function (e) {
 /** Fills a form ('web' or 'html'): empty for a new app, or from a saved project to update it. */
 function openForm(prefix, project) {
   editing = project;
+  fromEditor = false;
+  orient[prefix] = project && project.orientation || 'auto';
+  setOrientation(prefix);
   htmlFile = null;
   $('html-file-input').value = '';
   $(prefix + '-icon-input').value = '';
@@ -361,7 +579,8 @@ function openForm(prefix, project) {
   $(prefix + '-pkg').classList.toggle('opacity-60', !!project);
   $(prefix + '-vname').value = project ? project.versionName : '1.0';
   $(prefix + '-vcode').value = project ? project.versionCode + 1 : 1;
-  $(prefix + '-auto').checked = project ? project.autoUpdate : true;
+  $(prefix + '-auto').checked = isPaid() && (project ? project.autoUpdate : true);
+  $(prefix + '-auto').disabled = !isPaid();
   if (prefix === 'web') $('web-url').value = project ? project.url : '';
   all('#screen-' + prefix + ' input[data-perm]', function (b) {
     var first = b.dataset.perm.split(',')[0];
@@ -377,10 +596,63 @@ function openForm(prefix, project) {
     img.onload = function () { if (editing === project && !icons[prefix].image) setIconImage(prefix, img); };
     img.src = 'data:image/png;base64,' + project.icon;
   }
+  fillAds(prefix, project && project.ads);
   htmlLabels();
   navigateTo('screen-' + prefix);
   all('#screen-' + prefix + ' > div', function (e) { e.scrollTop = 0; });
 }
+
+// ---------- ads ----------
+function renderAds(p) {
+  var on = $(p + '-ads').checked, st = adsUi[p];
+  $(p + '-ads-panel').classList.toggle('hidden', !on);
+  all('[data-aprov][data-for="' + p + '"]', function (b) { b.classList.toggle('on', b.dataset.aprov === st.provider); });
+  all('[data-apos][data-for="' + p + '"]', function (b) { b.classList.toggle('on', (b.dataset.apos === 'top') === st.top); });
+  all('#' + p + '-ads-panel [data-aonly]', function (e) { e.classList.toggle('hidden', e.dataset.aonly !== st.provider); });
+  $(p + '-ads-app').placeholder = st.provider === 'admob' ? 'ca-app-pub-xxxx~xxxx' : '2xxxxxxxx';
+}
+function fillAds(p, ads) {
+  adsUi[p] = { provider: ads && ads.provider || 'admob', top: !!(ads && ads.bannerTop) };
+  $(p + '-ads').checked = !!ads;
+  $(p + '-ads-app').value = ads ? ads.appId : '';
+  var admob = adsUi[p].provider === 'admob';
+  [['banner', 'banner'], ['inter', 'interstitial'], ['rew', 'rewarded']].forEach(function (k) {
+    var input = $(p + '-ads-' + k[0]), sw = $(p + '-ads-' + k[0] + '-on');
+    var v = ads ? ads[k[1]] || '' : '';
+    if (input) input.value = admob ? v : '';
+    if (sw) sw.checked = !admob && !!v;
+  });
+  $(p + '-ads-every').value = ads && ads.interval !== undefined ? ads.interval : 3;
+  renderAds(p);
+}
+function collectAds(p) {
+  if (!$(p + '-ads').checked) return null;
+  var st = adsUi[p], admob = st.provider === 'admob';
+  var unit = function (k) {
+    if (admob) { var i = $(p + '-ads-' + k); return i ? i.value.trim() : ''; }
+    var sw = $(p + '-ads-' + k + '-on');
+    return sw && sw.checked ? '1' : '';
+  };
+  return {
+    provider: st.provider, appId: $(p + '-ads-app').value.trim(), banner: unit('banner'), bannerTop: st.top,
+    interstitial: unit('inter'), rewarded: p === 'html' ? unit('rew') : '',
+    interval: Math.max(0, Math.min(120, parseInt($(p + '-ads-every').value, 10) || 0))
+  };
+}
+['web', 'html'].forEach(function (p) {
+  $(p + '-ads').addEventListener('change', function () {
+    if (this.checked && !isPaid()) { this.checked = false; showToast(t('subOnly')); navigateTo('screen-plans'); loadBilling(); return; }
+    if (this.checked && boot.ads === false) { this.checked = false; showToast(t('err_ads_missing')); return; }
+    renderAds(p);
+  });
+});
+
+function setOrientation(prefix) {
+  all('[data-orient][data-for="' + prefix + '"]', function (b) { b.classList.toggle('on', b.dataset.orient === orient[prefix]); });
+}
+['web', 'html'].forEach(function (p) {
+  $(p + '-auto').closest('label').addEventListener('click', function () { if ($(p + '-auto').disabled) showToast(t('subOnly')); });
+});
 
 /** Called from Android after the account's projects arrive. */
 function onSynced(ok) {
@@ -416,14 +688,24 @@ function showProjects() {
     var edit = element('button', 'btn-press flex-1 py-2.5 rounded-xl bg-brand text-white text-sm font-bold', t('edit'));
     var del = element('button', 'btn-press px-4 py-2.5 rounded-xl bg-card border border-borderSubtle text-muted text-sm font-bold', t('del'));
     edit.type = del.type = 'button';
-    edit.addEventListener('click', function () { openForm(p.type === 'url' ? 'web' : 'html', p); });
+    edit.addEventListener('click', function () {
+      if (!isPaid()) { showToast(t('subOnly')); navigateTo('screen-plans'); loadBilling(); return; }
+      openForm(p.type === 'url' ? 'web' : 'html', p);
+    });
     var armed = false;
     del.addEventListener('click', function () {
       if (!armed) { armed = true; del.textContent = t('confirmDel'); return; }
       del.disabled = true;
       bridge.deleteProject(p.id);
     });
-    row.appendChild(edit); row.appendChild(del);
+    row.appendChild(edit);
+    if (p.type !== 'url') {
+      var code = element('button', 'btn-press px-4 py-2.5 rounded-xl bg-card border border-borderSubtle text-ink text-sm font-bold', t('code'));
+      code.type = 'button';
+      code.addEventListener('click', function () { openEditor(p); });
+      row.appendChild(code);
+    }
+    row.appendChild(del);
     card.appendChild(top); card.appendChild(row);
     list.appendChild(card);
   });
@@ -470,12 +752,15 @@ function collect(prefix) {
   spec.projectId = editing ? editing.id : '';
   spec.autoUpdate = $(prefix + '-auto').checked;
   spec.circle = icons[prefix].circle;
+  spec.orientation = orient[prefix];
+  spec.ads = collectAds(prefix);
   return spec;
 }
 
 /** Called from Android. error is a key of T or a technical message. */
 function onBuilt(error, fileName, note) {
   if (!error) {
+    loadBilling();
     openDialog(t('ready'), fileName, true);
     $('dialog-note').textContent = note ? t(note) : '';
     // building again from this form must update the same project, not create a second one
@@ -493,10 +778,17 @@ function onBuilt(error, fileName, note) {
 }
 
 document.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-go],[data-open],[data-shape],[data-set],[data-build]');
+  var b = e.target.closest('[data-go],[data-open],[data-shape],[data-set],[data-build],[data-orient],[data-tab],[data-aprov],[data-apos]');
   if (!b) return;
   var d = b.dataset;
-  if (d.go === 'screen-html') openForm('html', null);
+  if (d.tab) showTab(d.tab);
+  else if (d.orient) { orient[d.for] = d.orient; setOrientation(d.for); }
+  else if (d.aprov) { adsUi[d.for].provider = d.aprov; renderAds(d.for); }
+  else if (d.apos) { adsUi[d.for].top = d.apos === 'top'; renderAds(d.for); }
+  else if (d.go === 'screen-home') goBack();
+  else if (d.go === 'screen-editor') openEditor(null);
+  else if (d.go === 'screen-plans') { navigateTo(d.go); loadBilling(); }
+  else if (d.go === 'screen-html') openForm('html', null);
   else if (d.go === 'screen-web') openForm('web', null);
   else if (d.go === 'screen-projects') { editing = null; navigateTo(d.go); showProjects(); bridge.sync(); }
   else if (d.go === 'screen-admin') { navigateTo(d.go); loadUsers(); }
@@ -515,7 +807,7 @@ $('do-save').addEventListener('click', function () { bridge.save(); });
 $('do-close').addEventListener('click', closeDialog);
 
 if (bridge) {
-  var info = JSON.parse(bridge.info());
+  var info = boot;
   lang = info.lang; theme = info.theme;
   $('app-version').textContent = 'v' + info.version;
   user = info.user;
@@ -524,7 +816,7 @@ applySettings();
 if (!user) navigateTo('screen-login');
 else api('GET', '/auth/me', null, function (error, data) {
   // offline keeps the saved session; a rejected one is handled in onApi
-  if (!error) { user = { name: data.username, admin: data.admin }; accountLabels(); bridge.sync(); }
+  if (!error) { user = { name: data.username, admin: data.admin }; accountLabels(); bridge.sync(); loadBilling(); }
 });
 setTimeout(function () {
   $('splash').classList.add('done');

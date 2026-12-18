@@ -122,9 +122,21 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        /** The page is the only one that gets this: scripts in the preview frame must not reach the bridge. */
+        private final String secret = Projects.random(16);
+        private boolean given;
+
+        private boolean ok(String s) {
+            return secret.equals(s);
+        }
+
         @JavascriptInterface
-        public String info() throws Exception {
+        public synchronized String info() throws Exception {
+            if (given) return "{}";
+            given = true;
             return new JSONObject()
+                    .put("secret", secret)
+                    .put("ads", hasAsset("template-ads.apk"))
                     .put("lang", prefs().getString("lang", defaultLanguage()))
                     .put("theme", prefs().getString("theme", "dark"))
                     .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName)
@@ -133,7 +145,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void saveSettings(final String lang, final String theme) {
+        public void saveSettings(String s, final String lang, final String theme) {
+            if (!ok(s)) return;
             prefs().edit().putString("lang", lang).putString("theme", theme).apply();
             runOnUiThread(new Runnable() {
                 @Override
@@ -144,7 +157,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void build(final String json) {
+        public void build(String s, final String json) {
+            if (!ok(s)) return;
             synchronized (this) {
                 if (building) return;
                 building = true;
@@ -176,8 +190,9 @@ public class MainActivity extends Activity {
 
         /** Account calls: the answer arrives in onApi(id, status, body). */
         @JavascriptInterface
-        public void api(final int id, final String method, final String path, final String body) {
-            if (!path.startsWith("/auth/") && !path.startsWith("/admin/")) return;
+        public void api(String s, final int id, final String method, final String path, final String body) {
+            if (!ok(s)) return;
+            if (!path.startsWith("/auth/") && !path.startsWith("/admin/") && !path.startsWith("/billing/")) return;
             new Thread(new Runnable() {
                 @Override
                 public void run() {
@@ -211,14 +226,16 @@ public class MainActivity extends Activity {
 
         /** Forget the session on this device. */
         @JavascriptInterface
-        public void signOut() {
+        public void signOut(String s) {
+            if (!ok(s)) return;
             Account.clear(MainActivity.this);
             apk = null;
         }
 
         /** Brings the account's signing key and projects to this device; answers with onSynced(ok). */
         @JavascriptInterface
-        public void sync() {
+        public void sync(String s) {
+            if (!ok(s)) return;
             new Thread(new Runnable() {
                 @Override
                 public void run() {
@@ -241,12 +258,48 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String projects() throws Exception {
+        public String device(String s) {
+            if (!ok(s)) return "";
+            return android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+        }
+
+        @JavascriptInterface
+        public void openUrl(String s, String url) {
+            if (!ok(s) || !url.startsWith("https://wa.me/")) return;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Exception e) {
+                toast(String.valueOf(e.getMessage()));
+            }
+        }
+
+        @JavascriptInterface
+        public String projectHtml(String s, String id) throws Exception {
+            if (!ok(s)) return "";
+            JSONObject p = Projects.load(MainActivity.this, id);
+            if (p == null || !p.optString("owner").equals(Account.username(MainActivity.this))) return "";
+            return Base64.encodeToString(Projects.html(MainActivity.this, id), Base64.NO_WRAP);
+        }
+
+        @JavascriptInterface
+        public void saveDraft(String s, String text) {
+            if (ok(s) && text.length() < 1000000) prefs().edit().putString("draft", text).apply();
+        }
+
+        @JavascriptInterface
+        public String loadDraft(String s) {
+            return ok(s) ? prefs().getString("draft", "") : "";
+        }
+
+        @JavascriptInterface
+        public String projects(String s) throws Exception {
+            if (!ok(s)) return "";
             return Projects.list(MainActivity.this).toString();
         }
 
         @JavascriptInterface
-        public void deleteProject(final String id) {
+        public void deleteProject(String s, final String id) {
+            if (!ok(s)) return;
             new Thread(new Runnable() {
                 @Override
                 public void run() {
@@ -268,7 +321,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void install() {
+        public void install(String s) {
+            if (!ok(s)) return;
             try {
                 if (apk != null) Installer.install(MainActivity.this, apk);
             } catch (Exception e) {
@@ -277,7 +331,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void save() {
+        public void save(String s) {
+            if (!ok(s)) return;
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/vnd.android.package-archive")
@@ -290,6 +345,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean hasAsset(String name) {
+        try {
+            getAssets().open(name).close();
+            return true;
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
     /** Returns null on success, otherwise an error key known to the interface. */
     private String generate(JSONObject o) throws Exception {
         if (Account.token(this).isEmpty()) return "err_login";
@@ -298,6 +362,7 @@ public class MainActivity extends Activity {
         spec.packageName = o.getString("packageName");
         spec.versionName = o.getString("versionName");
         spec.versionCode = o.getInt("versionCode");
+        spec.orientation = o.optString("orientation", "auto");
         JSONArray permissions = o.getJSONArray("permissions");
         for (int i = 0; i < permissions.length(); i++) spec.permissions.add(permissions.getString(i));
         boolean isHtml = !o.has("url");
@@ -311,6 +376,19 @@ public class MainActivity extends Activity {
         else if (!o.isNull("html")) spec.html = Base64.decode(o.getString("html"), Base64.DEFAULT);
         else if (project != null) spec.html = Projects.html(this, id);
         else return "err_html";
+        JSONObject adsConfig = o.optJSONObject("ads");
+        if (adsConfig != null) {
+            Spec.Ads ads = new Spec.Ads();
+            ads.provider = adsConfig.optString("provider");
+            ads.appId = adsConfig.optString("appId").trim();
+            ads.banner = adsConfig.optString("banner").trim();
+            ads.interstitial = adsConfig.optString("interstitial").trim();
+            ads.rewarded = adsConfig.optString("rewarded").trim();
+            ads.bannerTop = adsConfig.optBoolean("bannerTop");
+            ads.interval = adsConfig.optInt("interval", 3);
+            if (!isHtml) ads.rewarded = "";
+            spec.ads = ads;
+        }
         if (!o.isNull("icon")) spec.iconPng = Base64.decode(o.getString("icon"), Base64.DEFAULT);
         String error = spec.validate();
         if (error != null) return error;
@@ -327,17 +405,46 @@ public class MainActivity extends Activity {
             published = project.optInt("published");
             if (spec.versionCode < project.getInt("versionCode") || spec.versionCode <= published) return "err_newer";
         }
-        if (autoUpdate) spec.updateUrl = Server.BASE + "/p/" + id;
-
-        InputStream in = getAssets().open("template.apk");
-        byte[] template = ApkPackager.readAll(in);
-        in.close();
         Keys keys;
         try {
             keys = Keys.load(this);
         } catch (java.io.IOException e) {
             return "offline";
         }
+
+        // subscription: updates are for subscribers, and creations are counted on the server
+        Server.Response st;
+        try {
+            st = Server.send("GET", Server.BASE + "/billing/status", Account.token(this), null);
+        } catch (java.io.IOException e) {
+            return "offline";
+        }
+        if (st.status == 401) return "err_login";
+        if (st.status != 200) return "offline";
+        JSONObject plan = new JSONObject(st.body);
+        boolean admin = plan.getBoolean("admin");
+        if (spec.ads != null && !admin && !plan.getBoolean("active")) return "err_ads_sub";
+        if (!admin && !plan.getBoolean("active")) {
+            if (project.optInt("versionCode", 0) > 0) return "err_sub";
+            autoUpdate = false;
+        }
+        if (!admin) {
+            try {
+                Server.Response use = Server.send("POST", Server.BASE + "/billing/use", Account.token(this),
+                        new JSONObject().put("id", Projects.random(16)).toString().getBytes("UTF-8"),
+                        "content-type", "application/json");
+                if (use.status == 402) return "err_quota";
+                if (use.status != 200) return "offline";
+            } catch (java.io.IOException e) {
+                return "offline";
+            }
+        }
+        if (autoUpdate) spec.updateUrl = Server.BASE + "/p/" + id;
+
+        if (spec.ads != null && !hasAsset("template-ads.apk")) return "err_ads_missing";
+        InputStream in = getAssets().open(spec.ads != null ? "template-ads.apk" : "template.apk");
+        byte[] template = ApkPackager.readAll(in);
+        in.close();
         apk = ApkSignerV2.sign(ApkPackager.build(template, spec), keys.key, keys.cert);
         apkName = spec.appName.trim().replaceAll("[\\\\/:*?\"<>|]", "_") + "-" + spec.versionName.trim() + ".apk";
 
@@ -345,7 +452,8 @@ public class MainActivity extends Activity {
                 .put("appName", spec.appName.trim()).put("packageName", spec.packageName)
                 .put("versionName", spec.versionName.trim()).put("versionCode", spec.versionCode)
                 .put("permissions", o.getJSONArray("permissions")).put("autoUpdate", autoUpdate)
-                .put("circle", o.optBoolean("circle"))
+                .put("circle", o.optBoolean("circle")).put("orientation", spec.orientation)
+                .put("ads", adsConfig == null ? JSONObject.NULL : adsConfig)
                 .put("updated", System.currentTimeMillis()).put("synced", false);
         Projects.save(this, project, spec.html, spec.iconPng);
         // once published, installed copies keep asking, so keep feeding them

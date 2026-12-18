@@ -18,6 +18,19 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Ads template (AdMob and Start.io SDKs)
+        run: |
+          (cd ads && gradle --no-daemon -q :app:assembleDebug)
+          mkdir -p ads-out
+          cp ads/app/build/outputs/apk/debug/app-debug.apk ads-out/template-ads.apk
+          ls -l ads-out
       - name: Signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

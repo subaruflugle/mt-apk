@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0;background:#fff">
+<script>
+// The page being previewed is written into this sandboxed frame by the editor.
+addEventListener('message', function (e) {
+  if (typeof e.data === 'string') { document.open(); document.write(e.data); document.close(); }
+});
+parent.postMessage('ready', '*');
+</script>

@@ -8,7 +8,7 @@
 // signed with the same key as the installed app.
 import { accounts, currentUser } from './accounts.js';
 
-const MAX_SIZE = 5 * 1024 * 1024;
+const MAX_SIZE = 24 * 1024 * 1024; // apps with ad SDKs are bigger (KV allows 25 MB)
 const UPLOADS_PER_DAY = 30; // per IP address
 const PROJECTS_PER_DAY = 10; // new projects per IP address
 

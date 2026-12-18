@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import worker from './index.js';
+import worker from './main.js';
 import { hashPassword } from './accounts.js';
 
 const db = new DatabaseSync(':memory:');
@@ -24,7 +24,9 @@ const env = {
 };
 const call = (method, path, headers = {}, body) =>
   worker.fetch(new Request('https://x.dev' + path, { method, headers, body }), env);
+let devices = 0;
 const api = async (method, path, token, body) => {
+  if (path === '/auth/register') body = { phone: '0100000000' + (devices % 10), device: 'device-000' + devices++, ...body };
   const r = await call(method, path, token ? { authorization: 'Bearer ' + token } : {}, body && JSON.stringify(body));
   return { status: r.status, ...(await r.json()) };
 };
@@ -86,4 +88,31 @@ assert.equal((await api('GET', '/sync/projects', '')).status, 401);
 assert.equal((await api('DELETE', '/admin/users/mona', admin.token)).status, 200);
 assert.equal(db.prepare('SELECT COUNT(*) AS n FROM projects').get().n, 0);
 assert.equal(db.prepare('SELECT COUNT(*) AS n FROM keys').get().n, 0);
+// subscriptions
+await api('POST', '/admin/settings', admin.token, { registration: true });
+const reg = (name, phone, device) => api('POST', '/auth/register', null, { username: name, password: 'secret1', phone, device });
+const nour = await reg('nour', '01111111111', 'phone-nour-1');
+assert.equal(nour.status, 200);
+assert.equal((await reg('nour2', '01111111112', 'phone-nour-1')).error, 'device_used');
+assert.equal((await reg('nour3', '+201111111111', 'phone-nour-3')).error, 'phone_used');
+assert.equal((await reg('nour4', 'abc', 'phone-nour-4')).error, 'bad_phone');
+const use = (n, t = nour.token) => api('POST', '/billing/use', t, { id: n.toString(16).padStart(32, '0') });
+for (let i = 1; i <= 5; i++) assert.equal((await use(i)).status, 200);
+assert.equal((await use(6)).error, 'quota');
+assert.equal((await put(1, key, apk, nour.token)).status, 402);
+assert.equal((await api('POST', '/admin/users/nour', nour.token, { plan: 'year' })).status, 403);
+assert.equal((await api('POST', '/admin/users/nour', admin.token, { plan: 'week' })).status, 200);
+let s = await api('GET', '/billing/status', nour.token);
+assert.deepEqual([s.plan, s.used, s.limit], ['week', 0, 10]);
+for (let i = 10; i < 20; i++) assert.equal((await use(i)).status, 200);
+assert.equal((await use(20)).error, 'quota');
+assert.equal((await put(1, key, apk, nour.token)).status, 200);
+const listed = (await api('GET', '/admin/users', admin.token)).users.find((u) => u.username === 'nour');
+assert.deepEqual([listed.plan, listed.phone], ['week', '+201111111111']);
+db.prepare("UPDATE members SET expires = 1 WHERE username = 'nour'").run(); // the subscription runs out
+s = await api('GET', '/billing/status', nour.token);
+assert.deepEqual([s.active, s.used, s.limit], [false, 5, 5]);
+assert.equal((await put(2, key, apk, nour.token)).status, 402);
+assert.equal((await api('DELETE', '/admin/users/nour', admin.token)).status, 200);
+assert.equal((await reg('nour5', '01111111111', 'phone-nour-1')).status, 200);
 console.log('SERVER CHECKS PASSED');

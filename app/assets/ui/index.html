@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: blob:">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: blob:; frame-src 'self'">
     <title>MT APK</title>
     <link rel="stylesheet" href="app.css">
 </head>
@@ -29,6 +29,7 @@
                 </span>
                 <div class="flex items-center gap-2">
                     <span id="app-version" class="text-xs font-mono text-muted" dir="ltr"></span>
+                    <button type="button" data-go="screen-plans" aria-label="plans" id="home-gem" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M10 3 8 9l4 12 4-12-2-6"/></svg></button>
                     <button type="button" data-go="screen-settings" aria-label="settings" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     </button>
@@ -89,6 +90,25 @@
                         <div>
                             <h2 class="text-base font-bold text-ink" data-i18n="htmlTitle">تحويل HTML إلى تطبيق</h2>
                             <p class="text-xs text-muted mt-0.5" data-i18n="htmlSub">تجميع ملفات الأكواد المحلية في حزمة APK</p>
+                        </div>
+                    </div>
+                    <svg class="w-5 h-5 text-muted group-hover:text-ink group-hover:-translate-x-1 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"/>
+                    </svg>
+                </button>
+
+                <!-- محرر HTML -->
+                <button data-go="screen-editor" class="btn-press w-full text-start group relative overflow-hidden rounded-2xl bg-card hover:bg-card p-4 border border-borderSubtle hover:border-brand/50 shadow-lg flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="16 18 22 12 16 6"/>
+                                <polyline points="8 6 2 12 8 18"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-ink" data-i18n="editorTitle">محرر HTML</h2>
+                            <p class="text-xs text-muted mt-0.5" data-i18n="editorSub">اكتب الكود وشاهد المعاينة</p>
                         </div>
                     </div>
                     <svg class="w-5 h-5 text-muted group-hover:text-ink group-hover:-translate-x-1 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -271,6 +291,50 @@
                             <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                         </div>
                     </label>
+                </div>
+
+                <!-- اتجاه الشاشة -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <p class="text-xs font-bold text-brand" data-i18n="orientation">اتجاه الشاشة</p>
+                    <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-orient="portrait" data-for="web" data-i18n="portrait" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">طولي</button><button type="button" data-orient="landscape" data-for="web" data-i18n="landscape" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">عرضي</button><button type="button" data-orient="auto" data-for="web" data-i18n="auto" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">تلقائي</button></div>
+                </div>
+
+                <!-- الإعلانات -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                        <span><span class="block text-sm text-ink font-bold" data-i18n="addAds">إضافة إعلانات</span>
+                        <span class="block text-[11px] text-muted mt-1" data-i18n="addAdsHint">AdMob أو Start.io — للمشتركين فقط</span></span>
+                        <div class="relative inline-flex items-center">
+                            <input id="web-ads" type="checkbox" class="sr-only">
+                            <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                        </div>
+                    </label>
+                    <div id="web-ads-panel" class="hidden space-y-3 pt-1">
+                        <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-aprov="admob" data-for="web" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">AdMob</button><button type="button" data-aprov="startio" data-for="web" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">Start.io</button></div>
+                        <div class="space-y-1.5">
+                            <p class="text-xs text-muted" data-i18n="adsAppId">معرّف التطبيق (App ID)</p>
+                            <input id="web-ads-app" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ca-app-pub-xxxx~xxxx" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs text-muted" data-i18n="adsBanner">إعلان بانر</p>
+                            <input id="web-ads-banner" data-aonly="admob" type="text" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="ca-app-pub-xxxx/xxxx" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            <label class="flex items-center justify-between gap-3 cursor-pointer select-none" data-aonly="startio">
+                            <span class="text-sm text-ink font-bold" data-i18n="adsOn">مفعّل</span>
+                            <div class="relative inline-flex items-center"><input id="web-ads-banner-on" type="checkbox"  class="sr-only"><span class="rtl-switch"><span class="rtl-switch-thumb"></span></span></div>
+                        </label>
+                            <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-apos="top" data-for="web" data-i18n="adsTop" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أعلى</button><button type="button" data-apos="bottom" data-for="web" data-i18n="adsBottom" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أسفل</button></div>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs text-muted" data-i18n="adsInter">إعلان بيني (ملء الشاشة)</p>
+                            <input id="web-ads-inter" data-aonly="admob" type="text" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="ca-app-pub-xxxx/xxxx" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            <label class="flex items-center justify-between gap-3 cursor-pointer select-none" data-aonly="startio">
+                            <span class="text-sm text-ink font-bold" data-i18n="adsOn">مفعّل</span>
+                            <div class="relative inline-flex items-center"><input id="web-ads-inter-on" type="checkbox"  class="sr-only"><span class="rtl-switch"><span class="rtl-switch-thumb"></span></span></div>
+                        </label>
+                            <div class="flex items-center gap-2"><span class="text-xs text-muted flex-1" data-i18n="adsEvery">كل كم دقيقة (0 = عند الفتح فقط)</span><input id="web-ads-every" type="number" dir="ltr" value="3" min="0" max="120" class="w-20 bg-card border border-borderSubtle rounded-xl px-2 py-2 text-sm font-mono text-ink text-center outline-none"></div>
+                        </div>
+                        <p class="text-[11px] text-muted leading-relaxed" data-i18n="adsNote">المعرّفات من حسابك في AdMob أو Start.io. استخدم معرّفات حقيقية فقط عند النشر.</p>
+                    </div>
                 </div>
 
                 <!-- بطاقة: صورة التطبيق (الأيقونة) -->
@@ -500,6 +564,59 @@
                     </label>
                 </div>
 
+                <!-- اتجاه الشاشة -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <p class="text-xs font-bold text-brand" data-i18n="orientation">اتجاه الشاشة</p>
+                    <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-orient="portrait" data-for="html" data-i18n="portrait" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">طولي</button><button type="button" data-orient="landscape" data-for="html" data-i18n="landscape" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">عرضي</button><button type="button" data-orient="auto" data-for="html" data-i18n="auto" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">تلقائي</button></div>
+                </div>
+
+                <!-- الإعلانات -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                        <span><span class="block text-sm text-ink font-bold" data-i18n="addAds">إضافة إعلانات</span>
+                        <span class="block text-[11px] text-muted mt-1" data-i18n="addAdsHint">AdMob أو Start.io — للمشتركين فقط</span></span>
+                        <div class="relative inline-flex items-center">
+                            <input id="html-ads" type="checkbox" class="sr-only">
+                            <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                        </div>
+                    </label>
+                    <div id="html-ads-panel" class="hidden space-y-3 pt-1">
+                        <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-aprov="admob" data-for="html" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">AdMob</button><button type="button" data-aprov="startio" data-for="html" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">Start.io</button></div>
+                        <div class="space-y-1.5">
+                            <p class="text-xs text-muted" data-i18n="adsAppId">معرّف التطبيق (App ID)</p>
+                            <input id="html-ads-app" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ca-app-pub-xxxx~xxxx" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs text-muted" data-i18n="adsBanner">إعلان بانر</p>
+                            <input id="html-ads-banner" data-aonly="admob" type="text" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="ca-app-pub-xxxx/xxxx" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            <label class="flex items-center justify-between gap-3 cursor-pointer select-none" data-aonly="startio">
+                            <span class="text-sm text-ink font-bold" data-i18n="adsOn">مفعّل</span>
+                            <div class="relative inline-flex items-center"><input id="html-ads-banner-on" type="checkbox"  class="sr-only"><span class="rtl-switch"><span class="rtl-switch-thumb"></span></span></div>
+                        </label>
+                            <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-apos="top" data-for="html" data-i18n="adsTop" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أعلى</button><button type="button" data-apos="bottom" data-for="html" data-i18n="adsBottom" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أسفل</button></div>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs text-muted" data-i18n="adsInter">إعلان بيني (ملء الشاشة)</p>
+                            <input id="html-ads-inter" data-aonly="admob" type="text" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="ca-app-pub-xxxx/xxxx" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            <label class="flex items-center justify-between gap-3 cursor-pointer select-none" data-aonly="startio">
+                            <span class="text-sm text-ink font-bold" data-i18n="adsOn">مفعّل</span>
+                            <div class="relative inline-flex items-center"><input id="html-ads-inter-on" type="checkbox"  class="sr-only"><span class="rtl-switch"><span class="rtl-switch-thumb"></span></span></div>
+                        </label>
+                            <div class="flex items-center gap-2"><span class="text-xs text-muted flex-1" data-i18n="adsEvery">كل كم دقيقة (0 = عند الفتح فقط)</span><input id="html-ads-every" type="number" dir="ltr" value="3" min="0" max="120" class="w-20 bg-card border border-borderSubtle rounded-xl px-2 py-2 text-sm font-mono text-ink text-center outline-none"></div>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs text-muted" data-i18n="adsRewarded">إعلان بمكافأة (يظهر عند استدعاء MTAds.showRewarded())</p>
+                            <input id="html-ads-rew" data-aonly="admob" type="text" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="ca-app-pub-xxxx/xxxx" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            <label class="flex items-center justify-between gap-3 cursor-pointer select-none" data-aonly="startio">
+                            <span class="text-sm text-ink font-bold" data-i18n="adsOn">مفعّل</span>
+                            <div class="relative inline-flex items-center"><input id="html-ads-rew-on" type="checkbox"  class="sr-only"><span class="rtl-switch"><span class="rtl-switch-thumb"></span></span></div>
+                        </label>
+                            <p class="text-[11px] text-muted leading-relaxed" data-i18n="adsRewardedHint">في كود الصفحة: MTAds.showRewarded() ثم window.onMTReward = function()Ellipsis لتعطي المكافأة</p>
+                        </div>
+                        <p class="text-[11px] text-muted leading-relaxed" data-i18n="adsNote">المعرّفات من حسابك في AdMob أو Start.io. استخدم معرّفات حقيقية فقط عند النشر.</p>
+                    </div>
+                </div>
+
                 <!-- بطاقة: صورة التطبيق -->
                 <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-4">
                     <div class="flex items-center justify-between">
@@ -582,6 +699,7 @@
                 <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
                     <input id="login-user" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="username" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
                     <input id="login-pass" type="password" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="password" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                    <input id="login-phone" type="tel" inputmode="tel" dir="ltr" maxlength="20" data-i18n-ph="phone" class="hidden w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
                     <button type="submit" id="login-submit" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold">دخول</button>
                     <button type="button" id="login-switch" class="w-full py-2 text-sm text-muted">إنشاء حساب جديد</button>
                 </div>
@@ -616,6 +734,58 @@
             </div>
         </section>
 
+        <section id="screen-plans" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
+            <header class="bg-obsidian/85 border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
+                <button type="button" data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <h2 class="text-base font-bold text-ink" data-i18n="plans">الاشتراكات</h2>
+                <div class="w-10"></div>
+            </header>
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 flex flex-col">
+                <div class="my-auto w-full space-y-4">
+                    <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-1">
+                        <div class="flex items-center gap-2"><span id="plan-badge"></span><p id="plan-name" class="text-base font-bold text-ink"></p></div>
+                        <p id="plan-detail" class="text-xs text-muted"></p>
+                    </div>
+                    <div id="plan-list" class="space-y-3"></div>
+                    <p class="text-xs text-muted text-center px-2" data-i18n="plansNote"></p>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-editor" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
+            <header class="bg-obsidian/85 border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
+                <button type="button" data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <h2 class="text-base font-bold text-ink" data-i18n="editorTitle">محرر HTML</h2>
+                <div class="w-10"></div>
+            </header>
+            <div class="px-4 pt-3">
+                <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle">
+                    <button type="button" data-tab="code" data-i18n="tabCode" class="seg on btn-press flex-1 py-2.5 rounded-xl text-sm font-bold">الكود</button>
+                    <button type="button" data-tab="preview" data-i18n="tabPreview" class="seg btn-press flex-1 py-2.5 rounded-xl text-sm font-bold">المعاينة</button>
+                </div>
+            </div>
+            <div id="editor-code" class="flex-1 flex flex-col min-h-0 px-4 py-3 gap-2">
+                <div id="editor-keys" dir="ltr" class="flex gap-1.5 overflow-x-auto no-scrollbar shrink-0"></div>
+                <textarea id="editor-text" dir="ltr" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off"
+                    class="flex-1 min-h-0 w-full resize-none bg-card border border-borderSubtle focus:border-brand rounded-xl p-3 font-mono text-xs leading-5 text-ink outline-none whitespace-pre overflow-auto"></textarea>
+                <div class="flex gap-2 shrink-0">
+                    <input type="file" id="editor-file" accept=".html,.htm,text/html" class="hidden">
+                    <button type="button" data-open="editor-file" data-i18n="openFile" class="btn-press flex-1 py-2.5 rounded-xl bg-card border border-borderSubtle text-sm font-bold text-ink">فتح ملف</button>
+                    <button type="button" id="editor-template" data-i18n="template" class="btn-press flex-1 py-2.5 rounded-xl bg-card border border-borderSubtle text-sm font-bold text-ink">قالب</button>
+                </div>
+            </div>
+            <div id="editor-preview" class="hidden flex-1 min-h-0 px-4 py-3">
+                <iframe id="preview-frame" title="preview" sandbox="allow-scripts allow-forms allow-modals" class="w-full h-full rounded-xl bg-white border border-borderSubtle"></iframe>
+            </div>
+            <footer class="p-4 bg-obsidian/90 border-t border-borderSubtle">
+                <button type="button" id="editor-build" class="btn-press w-full py-3.5 px-6 rounded-2xl bg-gradient-to-l from-brand to-rose-600 text-white font-bold text-base shadow-lg shadow-brand/30" data-i18n="toApp">تحويل إلى تطبيق</button>
+            </footer>
+        </section>
+
         <section id="screen-settings" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
             <header class="bg-obsidian/85 border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
                 <button data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
@@ -628,7 +798,7 @@
                 <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
                     <div class="flex items-center justify-between">
                         <p class="text-xs font-bold text-brand" data-i18n="account">الحساب</p>
-                        <span id="account-name" class="text-sm font-mono font-bold text-ink" dir="ltr"></span>
+                        <span class="flex items-center gap-1.5"><span id="account-badge"></span><span id="account-name" class="text-sm font-mono font-bold text-ink" dir="ltr"></span></span>
                     </div>
                     <button type="button" id="open-admin" data-go="screen-admin" class="hidden btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold" data-i18n="users">المستخدمون</button>
                     <form id="password-form" class="space-y-2">

@@ -13,13 +13,14 @@ import java.util.concurrent.TimeUnit;
 
 /** Runs inside MT APK on a device: fills the real form, presses build and keeps the APK. */
 public class DeviceTest extends Instrumentation {
-    private String phase, account;
+    private String phase, account, phone;
 
     @Override
     public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         phase = arguments.getString("phase", "create");
         account = arguments.getString("user");
+        phone = arguments.getString("phone");
         start();
     }
 
@@ -34,8 +35,8 @@ public class DeviceTest extends Instrumentation {
             if (phase.equals("create") && !signIn(activity, true)) {
                 outcome = "SKIPPED (sign-ups are closed)";
             } else if (phase.equals("delete")) {
-                js(activity, "Android.deleteProject(JSON.parse(Android.projects())[0].id)");
-                waitFor(activity, "Android.projects()", "\"[]\"");
+                js(activity, "bridge.deleteProject(JSON.parse(bridge.projects())[0].id)");
+                waitFor(activity, "bridge.projects()", "\"[]\"");
                 js(activity, "api('DELETE','/auth/me',null,function(e){window.gone=!e})"); // remove the test user
                 waitFor(activity, "!!window.gone", "true");
             } else {
@@ -53,6 +54,7 @@ public class DeviceTest extends Instrumentation {
     private boolean signIn(MainActivity activity, boolean signUp) throws Exception {
         js(activity, (signUp ? "document.getElementById('login-switch').click();" : "")
                 + "document.getElementById('login-user').value='" + account + "';"
+                + "document.getElementById('login-phone').value='" + phone + "';"
                 + "document.getElementById('login-pass').value='ci-password-1';"
                 + "document.getElementById('login-submit').click()");
         waitFor(activity, "!!user || document.getElementById('toast-message').textContent===t('closed')", "true");
@@ -65,12 +67,11 @@ public class DeviceTest extends Instrumentation {
         if (update) {
             // the app's data was wiped: the project and the signing key must come back from the account
             if (!signIn(activity, false)) throw new AssertionError("cannot sign in again");
-            waitFor(activity, "JSON.parse(Android.projects()).length", "1");
+            waitFor(activity, "JSON.parse(bridge.projects()).length", "1");
         }
-        js(activity, update ? "openForm('html', JSON.parse(Android.projects())[0])" : "openForm('html', null)");
+        js(activity, update ? "openForm('html', JSON.parse(bridge.projects())[0])" : "openForm('html', null)");
         js(activity, "htmlFile={name:'a.html',base64:btoa(unescape(encodeURIComponent("
-                + "\"<meta charset=utf-8><h1 style='font-size:48px'>" + (update ? "الإصدار الثاني" : "يعمل ✅ MT APK")
-                + "</h1>\")))};");
+                + "\"<meta charset=utf-8><h1 style='font-size:48px'>يعمل ✅ MT APK</h1>\")))};");
         if (!update) {
             js(activity, "document.getElementById('html-name').value='تجربة HTML';"
                     + "document.getElementById('html-pkg').value='com.example.devicesample';"
@@ -78,9 +79,12 @@ public class DeviceTest extends Instrumentation {
         }
         waitFor(activity, "!!icons.html.image", "true");
         js(activity, "document.querySelector('[data-build=html]').click()");
+        if (update) {
+            waitFor(activity, "document.getElementById('toast-message').textContent===t('err_sub')", "true");
+            return;
+        }
         waitFor(activity, "document.getElementById('dialog-actions').classList.contains('hidden')", "false");
         if (activity.apk == null) throw new AssertionError("no apk");
-        waitFor(activity, "document.getElementById('dialog-note').textContent===t('published')", "true");
         FileOutputStream out = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), "sample.apk"));
         out.write(activity.apk);
         out.close();

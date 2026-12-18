@@ -27,3 +27,12 @@
 - الخطوط: Tajawal و JetBrains Mono (رخصة OFL).
 - ملف HTML واحد فقط (ضع CSS و JavaScript داخله).
 - مفتاح توقيع التطبيقات المصنوعة محفوظ داخل MT APK: لو حذفته فلن تستطيع تحديث تطبيقاتك القديمة.
+
+## Subscriptions, HTML editor, orientation, ads
+
+- **Plans** (weekly / monthly / yearly) are activated by the admin from Settings → Users after the user pays by WhatsApp. Free: 5 apps, no updates, no ads.
+- **HTML editor**: write code, preview it, then press *Build* to open the HTML-to-app form with the code already loaded.
+- **Orientation** (portrait / landscape / auto) for both website and HTML apps.
+- **Ads** (subscribers only): AdMob or Start.io, banner (top/bottom), interstitial (every N minutes) and, for HTML apps, rewarded ads
+  (`MTAds.showRewarded()` then `window.onMTReward`). The SDKs live in a second template built by Gradle in CI
+  (`ads/`, output `ads-out/template-ads.apk`, embedded in the builder); `build.sh` skips it when the file is missing.
