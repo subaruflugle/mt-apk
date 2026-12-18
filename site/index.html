@@ -34,8 +34,8 @@ var total=15,left=total,fg=document.getElementById("fg");
 function set(){document.getElementById("num").textContent=left;document.getElementById("n").textContent=left;fg.style.strokeDashoffset=String(452.4*(1-left/total));}
 set();
 fetch("https://api.github.com/repos/subaruflugle/mt-apk/releases/latest").then(function(r){return r.json()}).then(function(j){
-  var a=(j.assets||[])[0],mb=a?(a.size/1048576).toFixed(1)+" MB":"";
-  document.getElementById("meta").textContent="أحدث إصدار: "+(j.name||j.tag_name)+(mb?" · "+mb:"");
+  var a=(j.assets||[])[0],mb=a?(a.size/1048576).toFixed(1)+" MB":"",nm=j.name||j.tag_name;
+  document.getElementById("meta").textContent=nm?"أحدث إصدار: "+nm+(mb?" · "+mb:""):"أحدث إصدار";
 }).catch(function(){document.getElementById("meta").textContent="أحدث إصدار";});
 var t=setInterval(function(){
   left--;set();
