@@ -57,7 +57,11 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                return true; // the bridge must only ever be visible to our own page
+                // The editor loads this local document in its sandboxed preview iframe.
+                // Block every other navigation so the bridge stays on our own UI page.
+                Uri uri = Uri.parse(url);
+                return !"file".equals(uri.getScheme())
+                        || !"/android_asset/ui/preview.html".equals(uri.getPath());
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
