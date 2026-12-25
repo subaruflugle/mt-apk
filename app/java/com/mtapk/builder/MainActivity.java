@@ -1,6 +1,7 @@
 package com.mtapk.builder;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -36,6 +37,8 @@ public class MainActivity extends Activity {
     volatile byte[] apk;
     private volatile String apkName;
     private boolean building;
+    /** True while the "update the app" dialog is up, so it is shown once. */
+    private volatile boolean updating;
     /** "", "published" or "pub_fail": what happened on the update server for the last build. */
     private volatile String note = "";
     private ValueCallback<Uri[]> fileCallback;
@@ -82,8 +85,15 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            Server.versionCode = info.versionCode;
+            Server.versionName = info.versionName;
+        } catch (Exception ignored) {
+        }
         web.loadUrl("file:///android_asset/ui/index.html");
         Updater.check(this);
+        reportInstall();
     }
 
     @Override
@@ -98,6 +108,58 @@ public class MainActivity extends Activity {
 
     private SharedPreferences prefs() {
         return getSharedPreferences("settings", MODE_PRIVATE);
+    }
+
+    /** Tells the server this phone started the app, and that the version is one it still serves. */
+    private void reportInstall() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONObject body = new JSONObject()
+                            .put("device", android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID))
+                            .put("version", Server.versionCode)
+                            .put("versionName", Server.versionName)
+                            .put("model", Build.MANUFACTURER + " " + Build.MODEL);
+                    Server.Response r = Server.send("POST", Server.BASE + "/install", "", body.toString().getBytes("UTF-8"),
+                            "content-type", "application/json");
+                    if (r.status == 426) needsUpdate();
+                } catch (Exception ignored) {
+                    // offline: try again on the next start
+                }
+            }
+        }).start();
+    }
+
+    /** The server refused this build: say so in Arabic and offer the update. */
+    private void needsUpdate() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed() || updating) return;
+                updating = true;
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(text(MainActivity.this, "تحديث مطلوب", "Update required"))
+                        .setMessage(text(MainActivity.this,
+                                "هذا الإصدار من MT APK قديم ولازم تحدّث التطبيق عشان تكمل.",
+                                "This version of MT APK is out of date. Update the app to continue."))
+                        .setPositiveButton(text(MainActivity.this, "تحديث", "Update"), new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                updating = false;
+                                Updater.check(MainActivity.this);
+                            }
+                        })
+                        .setNegativeButton(text(MainActivity.this, "إغلاق", "Close"), new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                updating = false;
+                            }
+                        })
+                        .setCancelable(false)
+                        .show();
+            }
+        });
     }
 
     /** Toast text in the language chosen in the settings screen. */
@@ -207,6 +269,7 @@ public class MainActivity extends Activity {
                         Server.Response r = Server.send(method, Server.BASE + path, Account.token(MainActivity.this),
                                 bytes, "content-type", "application/json");
                         status = r.status;
+                        if (status == 426) needsUpdate();
                         JSONObject o = new JSONObject(r.body);
                         if (o.has("token")) {
                             Account.save(MainActivity.this, o.getString("token"), o.getString("username"),

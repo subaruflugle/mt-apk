@@ -36,6 +36,7 @@ var T = {
     openFile: 'فتح ملف', template: 'قالب', toApp: 'تجميع', code: 'الكود',
     login: 'تسجيل الدخول', signin: 'دخول', signup: 'إنشاء حساب جديد', register: 'إنشاء الحساب', haveAccount: 'عندي حساب',
     username: 'اسم المستخدم', password: 'كلمة المرور', account: 'الحساب', users: 'المستخدمون', logout: 'تسجيل الخروج',
+    search: 'بحث بالاسم أو الهاتف أو الجهاز', devices: 'أجهزة بدون حساب', lastSeen: 'آخر ظهور', notRegistered: 'لم يسجل حساب', noDevices: 'لا توجد أجهزة بدون حساب',
     oldPass: 'كلمة المرور الحالية', newPass: 'كلمة المرور الجديدة', changePass: 'تغيير كلمة المرور', passChanged: 'تم تغيير كلمة المرور',
     allowSignup: 'السماح بإنشاء حسابات جديدة', addUser: 'إضافة مستخدم', add: 'إضافة', added: 'تمت الإضافة',
     block: 'إيقاف', unblock: 'تفعيل', blocked: 'موقوف', adminTag: 'أدمن',
@@ -43,6 +44,7 @@ var T = {
     closed: 'إنشاء الحسابات مغلق حالياً', bad_username: 'اسم المستخدم من 3 إلى 20: حروف إنجليزية صغيرة وأرقام و _ .',
     bad_password: 'كلمة المرور 6 أحرف على الأقل', taken: 'اسم المستخدم مستخدم', wrong_password: 'كلمة المرور الحالية غير صحيحة',
     offline: 'تعذر الاتصال بالسيرفر، تأكد من الإنترنت', sessionEnded: 'انتهت الجلسة، سجل الدخول مرة أخرى',
+    update: 'هذا الإصدار قديم، حدّث التطبيق عشان تكمل',
     err_login: 'سجل الدخول أولاً', pub_login: 'تم إنشاء التطبيق لكن لم يُنشر. سجل الخروج ثم ادخل وابنِه مرة أخرى.',
     projects: 'المشاريع', projectsSub: 'كل تطبيقاتك محفوظة في حسابك', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
     sync_later: 'سيُحفظ في حسابك عند توفر الإنترنت',
@@ -91,6 +93,7 @@ var T = {
     openFile: 'Open file', template: 'Template', toApp: 'Build', code: 'Code',
     login: 'Sign in', signin: 'Sign in', signup: 'Create a new account', register: 'Create account', haveAccount: 'I have an account',
     username: 'Username', password: 'Password', account: 'Account', users: 'Users', logout: 'Sign out',
+    search: 'Search by name, phone or device', devices: 'Devices without an account', lastSeen: 'Last seen', notRegistered: 'No account yet', noDevices: 'No devices without an account',
     oldPass: 'Current password', newPass: 'New password', changePass: 'Change password', passChanged: 'Password changed',
     allowSignup: 'Allow new sign-ups', addUser: 'Add user', add: 'Add', added: 'Added',
     block: 'Block', unblock: 'Unblock', blocked: 'Blocked', adminTag: 'Admin',
@@ -98,6 +101,7 @@ var T = {
     closed: 'Sign-ups are closed', bad_username: 'Username: 3 to 20 of a-z, 0-9, _ and .',
     bad_password: 'Password needs at least 6 characters', taken: 'Username is taken', wrong_password: 'Current password is wrong',
     offline: 'Cannot reach the server, check the internet', sessionEnded: 'Session ended, sign in again',
+    update: 'This version is out of date, update the app to continue',
     err_login: 'Sign in first', pub_login: 'Built but not published. Sign out, sign in and build again.',
     projects: 'Projects', projectsSub: 'All your apps, saved to your account', noProjects: 'No projects yet. Every app you build shows up here.',
     sync_later: 'Will be saved to your account when online',
@@ -498,13 +502,31 @@ $('editor-build').addEventListener('click', function () {
 });
 
 // ---------- admin ----------
+var adminUsers = [], adminInstalls = [];
+
 function loadUsers() {
   api('GET', '/admin/users', null, function (error, data) {
     if (error) { showToast(t(error)); return; }
     $('admin-signup').checked = data.registration;
-    var list = $('user-list');
-    list.textContent = '';
-    data.users.forEach(function (u) {
+    adminUsers = data.users || [];
+    adminInstalls = data.installs || [];
+    showUsers();
+  });
+}
+
+/** What the search box matches: the username, the phone, the device id or the phone model. */
+function found(entry, q) {
+  return !q || [entry.username, entry.phone, entry.device, entry.model].some(function (v) {
+    return v && String(v).toLowerCase().indexOf(q) >= 0;
+  });
+}
+
+/** The list: the accounts, then the phones that opened the app without registering. */
+function showUsers() {
+  var q = $('user-search').value.trim().toLowerCase();
+  var list = $('user-list');
+  list.textContent = '';
+  adminUsers.filter(function (u) { return found(u, q); }).forEach(function (u) {
       var card = element('div', 'bg-surface/90 border border-borderSubtle rounded-2xl p-3 space-y-2');
       var row = element('div', 'flex items-center gap-2');
       var info = element('div', 'min-w-0 flex-1');
@@ -543,9 +565,20 @@ function loadUsers() {
         card.appendChild(plansRow);
       }
       list.appendChild(card);
-    });
+  });
+  var devices = $('device-list');
+  devices.textContent = '';
+  var shown = adminInstalls.filter(function (i) { return found(i, q); });
+  if (!shown.length) devices.appendChild(element('p', 'text-xs text-muted', t('noDevices')));
+  shown.forEach(function (i) {
+    var card = element('div', 'bg-card border border-borderSubtle rounded-xl p-3 space-y-1');
+    card.appendChild(element('p', 'text-sm font-mono font-bold text-ink truncate', i.model || i.device));
+    card.appendChild(element('p', 'text-xs text-muted', i.device + ' · v' + (i.versionName || i.version) + ' · ' + t('lastSeen') + ' ' + dateText(i.last)));
+    card.appendChild(element('p', 'text-xs text-brand', t('notRegistered')));
+    devices.appendChild(card);
   });
 }
+$('user-search').addEventListener('input', showUsers);
 function afterAdmin(error) {
   if (error) showToast(t(error));
   loadUsers();

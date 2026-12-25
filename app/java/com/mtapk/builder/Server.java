@@ -10,6 +10,9 @@ import java.net.URL;
 
 final class Server {
     static final String BASE = "https://mt-apk-updates.adhm60160.workers.dev";
+    /** The app's own version code, sent with every call: the server refuses a build older than its minimum. */
+    static volatile int versionCode = 1;
+    static volatile String versionName = "";
 
     static final class Response {
         final int status;
@@ -28,6 +31,7 @@ final class Server {
         c.setReadTimeout(60000);
         try {
             c.setRequestMethod(method);
+            c.setRequestProperty("x-app-version", String.valueOf(versionCode));
             if (!token.isEmpty()) c.setRequestProperty("authorization", "Bearer " + token);
             for (int i = 0; i < headers.length; i += 2) c.setRequestProperty(headers[i], headers[i + 1]);
             if (body != null) {

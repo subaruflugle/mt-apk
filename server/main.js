@@ -8,6 +8,11 @@ export const PLANS = {
   year: { days: 365, limit: 300 },
 };
 const FREE_LIMIT = 5;
+// The app on the phone must be at least this version code; an older one is refused on every call
+// until it updates. It is the version code of the release published with this server code.
+export const MIN_VERSION_CODE = 18;
+const DOWNLOAD = 'https://github.com/subaruflugle/mt-apk/releases/latest';
+const UPDATE_MESSAGE = 'هذا الإصدار من MT APK قديم. حدّث التطبيق عشان تكمل.';
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const hex = async (text) =>
@@ -18,6 +23,12 @@ async function whoami(request, env) {
   const headers = { authorization: request.headers.get('authorization') || '' };
   const r = await base.fetch(new Request(new URL('/auth/me', request.url), { headers }), env);
   return r.status === 200 ? r.json() : null;
+}
+
+/** Calls the MT APK app makes. An app it made only reads GET /p/:id, so it is never version-checked. */
+export function fromBuilder(path, method) {
+  return path.startsWith('/auth/') || path.startsWith('/admin/') || path.startsWith('/billing/') ||
+    path.startsWith('/sync/') || path === '/install' || (path.startsWith('/p/') && method !== 'GET');
 }
 
 export function normalizePhone(input) {
@@ -67,10 +78,31 @@ async function register(request, env) {
   return response;
 }
 
+/** Every start of the app leaves a record, so the admin sees people who never registered. */
+async function install(request, env) {
+  const body = await request.json().catch(() => ({}));
+  if (typeof body.device !== 'string' || body.device.length < 8 || body.device.length > 100) return json({ error: 'bad_request' }, 400);
+  const device = await hex(body.device);
+  const now = Date.now();
+  const version = Number(body.version) || 0;
+  const name = typeof body.versionName === 'string' ? body.versionName.slice(0, 20) : null;
+  const model = typeof body.model === 'string' ? body.model.slice(0, 60) : null;
+  await env.DB.prepare(
+    'INSERT INTO installs (device, first, last, version, version_name, model) VALUES (?1, ?2, ?2, ?3, ?4, ?5) ' +
+    'ON CONFLICT(device) DO UPDATE SET last = ?2, version = ?3, version_name = ?4, model = COALESCE(?5, model)')
+    .bind(device, now, version, name, model).run();
+  return json({ ok: true });
+}
+
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     const method = request.method;
+
+    if (fromBuilder(path, method) && !(Number(request.headers.get('x-app-version')) >= MIN_VERSION_CODE)) {
+      return json({ error: 'update', minVersion: MIN_VERSION_CODE, url: DOWNLOAD, message: UPDATE_MESSAGE }, 426);
+    }
+    if (path === '/install' && method === 'POST') return install(request, env);
 
     if (path === '/auth/register' && method === 'POST') return register(request, env);
 
@@ -129,13 +161,21 @@ export default {
     }
     if (path === '/admin/users' && method === 'GET' && response.status === 200) {
       const data = await response.json();
-      const { results } = await env.DB.prepare('SELECT username, phone, plan, expires FROM members').all();
+      const { results } = await env.DB.prepare('SELECT username, phone, device, plan, expires FROM members').all();
       const extra = new Map(results.map((r) => [r.username, r]));
       data.users = data.users.map((u) => {
         const m = extra.get(u.username) || {};
         const active = m.plan && m.expires > Date.now();
         return { ...u, phone: m.phone || null, plan: active ? m.plan : null, expires: active ? m.expires : null };
       });
+      // phones that started the app without an account, so the admin sees everyone
+      const linked = new Set(results.map((r) => r.device).filter(Boolean));
+      const { results: installs } = await env.DB.prepare(
+        'SELECT device, first, last, version, version_name, model FROM installs ORDER BY last DESC LIMIT 500').all();
+      data.installs = installs.filter((i) => !linked.has(i.device)).map((i) => ({
+        device: i.device.slice(0, 12), first: i.first, last: i.last,
+        version: i.version, versionName: i.version_name, model: i.model,
+      }));
       return json(data);
     }
     return response;

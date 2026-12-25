@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import worker from './main.js';
+import worker, { MIN_VERSION_CODE } from './main.js';
 import { hashPassword } from './accounts.js';
 
 const db = new DatabaseSync(':memory:');
@@ -22,8 +22,9 @@ const env = {
     delete: async (k) => void store.delete(k),
   },
 };
+// every call the app makes carries its version code, and the server refuses an old one
 const call = (method, path, headers = {}, body) =>
-  worker.fetch(new Request('https://x.dev' + path, { method, headers, body }), env);
+  worker.fetch(new Request('https://x.dev' + path, { method, headers: { 'x-app-version': String(MIN_VERSION_CODE), ...headers }, body }), env);
 let devices = 0;
 const api = async (method, path, token, body) => {
   if (path === '/auth/register') body = { phone: '0100000000' + (devices % 10), device: 'device-000' + devices++, ...body };
@@ -115,4 +116,30 @@ assert.deepEqual([s.active, s.used, s.limit], [false, 5, 5]);
 assert.equal((await put(2, key, apk, nour.token)).status, 402);
 assert.equal((await api('DELETE', '/admin/users/nour', admin.token)).status, 200);
 assert.equal((await reg('nour5', '01111111111', 'phone-nour-1')).status, 200);
+// an old build is refused on every call, and GET /p/:id still serves the apps it made
+assert.equal((await call('GET', '/auth/me', { 'x-app-version': '17' })).status, 426);
+assert.equal((await call('GET', '/auth/me', { 'x-app-version': '' })).status, 426);
+assert.equal((await call('GET', '/auth/me', { 'x-app-version': String(MIN_VERSION_CODE - 1) })).status, 426);
+assert.equal((await call('GET', '/auth/me')).status, 401); // right version, just not signed in
+assert.equal((await (await call('GET', `/p/${id}`, { 'x-app-version': '1' })).json()).versionCode, 1); // apps made by MT APK, no version header needed
+const refused = await (await call('POST', '/auth/login', { 'x-app-version': '17' }, JSON.stringify({ username: 'admin', password: 'test-admin-pass' }))).json();
+assert.equal(refused.error, 'update');
+assert.ok(refused.message.includes('MT APK') && refused.url.startsWith('https://github.com/subaruflugle/mt-apk/releases'));
+
+// a phone that only opened the app shows up for the admin, then leaves once it registers
+const only = 'phone-that-never-registered';
+assert.equal((await call('POST', '/install', {}, JSON.stringify({ device: only, version: MIN_VERSION_CODE, versionName: '1.1.2', model: 'Samsung SM-A125' }))).status, 200);
+let listed2 = await api('GET', '/admin/users', admin.token);
+assert.equal(listed2.installs.length, 1);
+assert.equal(listed2.installs[0].model, 'Samsung SM-A125');
+assert.equal(listed2.installs[0].versionName, '1.1.2');
+assert.equal(listed2.installs[0].device.length, 12); // the id is shortened for the panel
+assert.equal((await call('POST', '/install', { 'x-app-version': '17' }, JSON.stringify({ device: only }))).status, 426);
+await call('POST', '/install', {}, JSON.stringify({ device: only, version: MIN_VERSION_CODE, versionName: '1.1.2', model: 'Samsung SM-A125' }));
+assert.equal((await api('GET', '/admin/users', admin.token)).installs.length, 1); // one row per phone
+const hoda = await call('POST', '/auth/register', { 'cf-connecting-ip': '10.9.9.9' },
+  JSON.stringify({ username: 'hoda', password: 'secret1', phone: '01055555555', device: only }));
+assert.equal(hoda.status, 200);
+assert.equal((await api('GET', '/admin/users', admin.token)).installs.length, 0); // now an account
+assert.equal((await call('POST', '/install', {}, JSON.stringify({ device: 'x' }))).status, 400);
 console.log('SERVER CHECKS PASSED');
