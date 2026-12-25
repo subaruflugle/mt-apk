@@ -157,12 +157,16 @@ function applySettings() {
   if (bridge) bridge.saveSettings(lang, theme);
 }
 
+/** No account, no app: without a session the login screen is the only screen. */
 function navigateTo(id) {
+  if (!user && id !== 'screen-login') return;
+  if (id === 'screen-admin' && !(user && user.admin)) return;
   all('.screen-view', function (e) { e.classList.toggle('active', e.id === id); });
 }
 
 /** Called by the Android back button. */
 function goBack() {
+  if (!user) return false; // nothing to go back to before signing in
   if (!$('dialog').classList.contains('hidden')) {
     if ($('spinner').classList.contains('hidden')) closeDialog();
     return true;
@@ -847,10 +851,13 @@ if (bridge) {
 }
 applySettings();
 if (!user) navigateTo('screen-login');
-else api('GET', '/auth/me', null, function (error, data) {
-  // offline keeps the saved session; a rejected one is handled in onApi
-  if (!error) { user = { name: data.username, admin: data.admin }; accountLabels(); bridge.sync(); loadBilling(); }
-});
+else {
+  navigateTo('screen-home');
+  api('GET', '/auth/me', null, function (error, data) {
+    // offline keeps the saved session; a rejected one is handled in onApi
+    if (!error) { user = { name: data.username, admin: data.admin }; accountLabels(); bridge.sync(); loadBilling(); }
+  });
+}
 setTimeout(function () {
   $('splash').classList.add('done');
   setTimeout(function () { $('splash').classList.add('hidden'); }, 400);
