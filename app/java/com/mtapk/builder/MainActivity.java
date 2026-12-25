@@ -377,7 +377,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void api(String s, final int id, final String method, final String path, final String body) {
             if (!ok(s)) return;
-            if (!path.startsWith("/auth/") && !path.startsWith("/admin/") && !path.startsWith("/billing/")) return;
+            if (!path.startsWith("/auth/") && !path.startsWith("/admin/") && !path.startsWith("/billing/")
+                    && !path.startsWith("/ai/")) return;
             new Thread(new Runnable() {
                 @Override
                 public void run() {

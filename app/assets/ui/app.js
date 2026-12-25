@@ -972,6 +972,10 @@ var AI_TEXT = {
     adsInter: 'معرّف الإعلان اللي بين الشاشات (interstitial)؟ أو سيبها فاضية.',
     adsUnitBad: 'الشكل مش صح. لازم يبقى بالشكل ده: ca-app-pub-…/…',
     adsSkip: 'سيبها فاضية',
+    thisScreen: 'الشاشة دي',
+    screenAskThis: 'تحب تغيّر إيه في الشاشة دي؟',
+    waitTurn: 'لسه بحضّر التعديل اللي قبله… هعمل ده أول ما يخلص.',
+    queued: 'هعمله بعد ما يخلص اللي شغال.',
     adsReady: 'تمام، الإعلانات هتتحط في التطبيق.',
     fileBad: 'النوع ده من الملفات مش بقدر أقراه لسه. جرّب ملف نصي أو صورة.',
     permOther: 'صلاحية تانية',
@@ -1020,6 +1024,10 @@ var AI_TEXT = {
     adsInter: 'The interstitial ad unit id? Or leave it empty.',
     adsUnitBad: 'That shape is wrong. It has to look like ca-app-pub-…/…',
     adsSkip: 'Leave it empty',
+    thisScreen: 'this screen',
+    screenAskThis: 'What should change in this screen?',
+    waitTurn: 'Still working on the change before it… I will do this as soon as it is done.',
+    queued: 'I will do that once the one in progress finishes.',
     adsReady: 'Done, the ads go into the app.',
     fileBad: 'I cannot read that kind of file yet. Try a text file or a photo.',
     permOther: 'Another permission',
@@ -1045,6 +1053,7 @@ function aiReset() {
     size: { w: '', h: '' }, name: '', pkg: '', idea: '', answers: {}, busy: false, step: 'hi',
     design: '', designHtml: '', designData: null, focusScreen: '', prev: null, frame: null,
     photo: '', photoIcon: false, file: null, ownHtml: '', extraPerms: [], adIds: null, pending: '', pct: 0, mood: 'idle',
+    queue: '',
     finish: null, typing: null
   };
 }
@@ -1171,9 +1180,20 @@ function aiChipsRow(list) {
   aiScroll();
 }
 
+/** A request that never came back must not lock the chat: after this long the wait is dropped. */
+function aiStuck() {
+  return !!(ai && ai.busy && ai.startedAt && (Date.now() - ai.startedAt) > 150000);
+}
+
 function aiSubmit(text) {
   var said = String(text || '').trim();
   if (!said) return;
+  if (aiStuck()) { ai.busy = false; ai.run = null; }
+  if (ai && ai.busy && ai.step === 'design' && said !== aiWord('build')) {
+    ai.queue = said;
+    showToast(aiWord('queued'));
+    return;
+  }
   aiHear(said);
   var step = ai.step;
   if (ai.photo && said === aiWord('photoIcon')) {
@@ -1351,11 +1371,13 @@ function aiAnswers() {
 
 /** Asks the server for the look, so he can see it and change it before anything is built. */
 function aiDesign(note) {
-  if (ai.busy) return;
+  if (ai.busy) { if (note) ai.queue = note; return; }
   var asked = note ? ((ai.focusScreen ? ('في الشاشة «' + ai.focusScreen + '»: ') : '') + note) : '';
+  ai.askedIndex = -1;
   var idea = ai.idea + (asked ? ('\nتعديل مطلوب: ' + asked) : '');
   ai.answers = aiAnswers();
   ai.busy = true;
+  ai.startedAt = Date.now();
   ai.pending = 'design';
   ai.step = 'design';
   var row = aiSay(aiWord('designing'), [], 'think');
@@ -1411,7 +1433,11 @@ function onAiDone(status, text) {
     if (was === 'design') aiSay(data.message || aiWord('designFail'), [aiWord('build')], 'think');
     return;
   }
-  if (was === 'design') return aiShowDesign(text);
+  if (was === 'design') {
+    try { aiShowDesign(text); } catch (err) { aiSay(aiWord('designFail'), [aiWord('build')], 'think'); }
+    aiNextQueued();
+    return;
+  }
   var html = aiClean(text);
   if (!html) { aiSay(aiWord('refused'), [], 'tease'); return; }
   aiSay(aiWord('ready'), [], 'happy');
@@ -1454,6 +1480,16 @@ function aiPreviewDoc(html, index) {
   return aiWithPhoto(out);
 }
 
+/** The screens the app declares, read from the code, so the preview never depends on the frame. */
+function aiScreenTitles(html) {
+  var out = [], m, re = /data-title\s*=\s*"([^"]{1,40})"/g;
+  while ((m = re.exec(html))) out.push(m[1]);
+  if (out.length) return out;
+  var n = (String(html).match(/class\s*=\s*"[^"]*\bscreen\b[^"]*"/g) || []).length;
+  for (var i = 0; i < Math.max(1, n); i++) out.push('');
+  return out;
+}
+
 /** The app in a phone frame: swipe through the screens, tap one to change it. */
 function aiPreview(html) {
   if (ai.prev && ai.prev.parentNode) ai.prev.parentNode.removeChild(ai.prev);
@@ -1485,8 +1521,10 @@ function aiPreview(html) {
   ai.prev = wrap;
   ai.frame = frame;
   ai.prevIndex = 0;
-  ai.titles = [];
+  ai.askedIndex = -1;
+  ai.titles = aiScreenTitles(html);
   aiScroll();
+  aiPrevDots();
 
   var go = function (i) {
     var n = Math.max(1, ai.titles.length || 1);
@@ -1524,8 +1562,9 @@ window.addEventListener('message', function (e) {
   if (!ai || !ai.frame) return;
   var d = e.data || {};
   if (!d.mtTitles) return;
-  ai.titles = d.mtTitles.filter(function (x) { return x; });
-  if (!ai.titles.length) ai.titles = ['1'];
+  var said = d.mtTitles.filter(function (x) { return x; });
+  if (!said.length) return; // the code already gave us the screens
+  ai.titles = said;
   aiPrevDots();
 });
 
@@ -1548,13 +1587,18 @@ function aiPrevDots() {
   if (count) count.textContent = (ai.prevIndex + 1) + '/' + total;
 }
 
-/** Tapping the screen asks what to change in that one. */
+/** Tapping the screen asks what to change in that one, once, and never while a change runs. */
 function aiPrevTap() {
   if (!ai) return;
-  var title = (ai.titles && ai.titles[ai.prevIndex]) || '';
+  if (aiStuck()) { ai.busy = false; ai.run = null; }
+  if (ai.busy) { showToast(aiWord('waitTurn')); return; }
+  var title = (ai.titles && ai.prevIndex < ai.titles.length) ? ai.titles[ai.prevIndex] : '';
+  var chips = aiIdeas('changes').concat([aiWord('build')]);
+  if (ai.prevIndex === ai.askedIndex) { aiChipsRow(chips); return; } // already asked for this one
+  ai.askedIndex = ai.prevIndex;
   ai.focusScreen = title;
-  var ask = aiWord('screenAsk').replace('{s}', title || aiWord('screens'));
-  aiSay(ask, aiIdeas('changes'), 'point');
+  var ask = title ? aiWord('screenAsk').replace('{s}', title) : aiWord('screenAskThis');
+  aiSay(ask, chips, 'point');
 }
 
 /** The photo he attached goes into the app wherever the marker is; without one, its own icon does. */
@@ -1589,6 +1633,14 @@ function aiAdIds() {
   return true;
 }
 
+/** Runs the change he sent while another one was still being written. */
+function aiNextQueued() {
+  if (!ai || !ai.queue) return;
+  var next = ai.queue;
+  ai.queue = '';
+  aiDesign(next);
+}
+
 /** Starts the build: the design he approved goes with the idea. */
 function aiGo() {
   if (!ai || ai.busy) return;
@@ -1603,6 +1655,7 @@ function aiGo() {
     payload.code = code;
   }
   ai.busy = true;
+  ai.startedAt = Date.now();
   ai.pending = 'build';
   ai.run = aiProgressRow();
   ai.run.text.textContent = aiWord('building');
