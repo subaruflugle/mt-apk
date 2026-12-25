@@ -17,3 +17,16 @@
 #guide-skip,#guide-next{border:0;font-family:inherit;font-size:13px;font-weight:700;border-radius:14px;padding:10px 16px}
 #guide-skip{background:rgb(var(--card));color:rgb(var(--ink));border:1px solid rgb(var(--border))}
 #guide-next{background:#E11D48;color:#fff}
+
+/* الروبوت المساعد في الجنب */
+#ai-fab.hidden{display:none}
+#ai-fab{position:fixed;right:10px;bottom:96px;z-index:40;width:58px;height:58px;padding:0;border:1px solid rgb(var(--border));background:rgb(var(--card));border-radius:18px;box-shadow:0 10px 24px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center}
+#ai-fab svg{width:50px;height:50px}
+#ai-fab #ai-phones{display:none}
+#ai-fab.dance{animation:aifab .55s ease-in-out infinite}
+#ai-fab.dance #ai-phones{display:block}
+#ai-laugh{position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:rgb(var(--surface));border:1px solid rgb(var(--border));border-radius:12px;padding:2px 8px;font-size:11px;color:rgb(var(--ink));display:none;white-space:nowrap}
+#ai-fab.dance #ai-laugh{display:block}
+@keyframes aifab{0%,100%{transform:translateY(0) rotate(-7deg)}50%{transform:translateY(-7px) rotate(7deg)}}
+.ai-chip{padding:8px 14px;border-radius:14px;border:1px solid rgb(var(--border));background:rgb(var(--card));color:rgb(var(--ink));font-size:13px;font-weight:700;font-family:inherit}
+.ai-chip.on{background:#E11D48;border-color:#E11D48;color:#fff}

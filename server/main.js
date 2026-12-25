@@ -13,6 +13,15 @@ const FREE_LIMIT = 5;
 export const MIN_VERSION_CODE = 18;
 const DOWNLOAD = 'https://github.com/subaruflugle/mt-apk/releases/latest';
 const UPDATE_MESSAGE = 'هذا الإصدار من MT APK قديم. حدّث التطبيق عشان تكمل.';
+// The assistant that builds apps. GLM 4.7 Flash wrote the most complete single-file app in testing
+// (a full game, its own styles and script, no outside requests) and follows the chosen colour and
+// splash, and its 131k context leaves room for a whole existing project when it rewrites one.
+export const AI_MODEL = '@cf/zai-org/glm-4.7-flash';
+export const AI_LIMITS = { free: 1, week: 2, month: 4, year: 6 };
+const AI_TOKENS = 9000;
+const AI_MAX_IDEA = 1500;
+const AI_MAX_CODE = 260000;
+const AI_REFUSAL = 'رفض:';
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const hex = async (text) =>
@@ -28,7 +37,8 @@ async function whoami(request, env) {
 /** Calls the MT APK app makes. An app it made only reads GET /p/:id, so it is never version-checked. */
 export function fromBuilder(path, method) {
   return path.startsWith('/auth/') || path.startsWith('/admin/') || path.startsWith('/billing/') ||
-    path.startsWith('/sync/') || path === '/install' || (path.startsWith('/p/') && method !== 'GET');
+    path.startsWith('/sync/') || path.startsWith('/ai/') || path === '/install' ||
+    (path.startsWith('/p/') && method !== 'GET');
 }
 
 export function normalizePhone(input) {
@@ -99,6 +109,169 @@ async function install(request, env) {
   return json({ ok: true });
 }
 
+/* ---------------- the assistant: builds and rewrites apps ---------------- */
+
+/** The week runs from Monday 00:00 UTC; the answer says when it resets. */
+export function aiWeek(now) {
+  const d = new Date(now);
+  const sinceMonday = (d.getUTCDay() + 6) % 7;
+  const monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - sinceMonday);
+  const key = new Date(monday).toISOString().slice(0, 10);
+  return { key, resets: monday + 7 * 86400000 };
+}
+
+async function aiQuota(env, me) {
+  const m = await env.DB.prepare('SELECT plan, expires FROM members WHERE username = ?').bind(me.username).first();
+  const active = !!(m && PLANS[m.plan] && m.expires > Date.now());
+  const plan = active ? m.plan : 'free';
+  const week = aiWeek(Date.now());
+  const row = await env.DB.prepare('SELECT builds, updates FROM ai_uses WHERE username = ? AND week = ?')
+    .bind(me.username, week.key).first();
+  const builds = row ? row.builds : 0;
+  const updates = row ? row.updates : 0;
+  const limit = me.admin ? null : AI_LIMITS[plan];
+  return { plan, limit, builds, updates, used: builds + updates, resets: week.resets, week: week.key, admin: !!me.admin };
+}
+
+/** Takes one place from this week's allowance, or says why not. */
+async function aiClaim(env, me, kind) {
+  const quota = await aiQuota(env, me);
+  if (quota.admin) return { ok: true, quota };
+  if (kind === 'update' && quota.plan === 'free') return { ok: false, error: 'ai_update_sub', quota };
+  if (quota.used >= quota.limit) return { ok: false, error: 'ai_quota', quota };
+  const column = kind === 'update' ? 'updates' : 'builds';
+  await env.DB.prepare('INSERT OR IGNORE INTO ai_uses (username, week, builds, updates) VALUES (?1, ?2, 0, 0)')
+    .bind(me.username, quota.week).run();
+  const took = await env.DB.prepare(
+    `UPDATE ai_uses SET ${column} = ${column} + 1 WHERE username = ?1 AND week = ?2 AND builds + updates < ?3`)
+    .bind(me.username, quota.week, quota.limit).run();
+  if (took.meta.changes !== 1) return { ok: false, error: 'ai_quota', quota: await aiQuota(env, me) };
+  return { ok: true, quota: await aiQuota(env, me) };
+}
+
+async function aiGiveBack(env, me, kind) {
+  const column = kind === 'update' ? 'updates' : 'builds';
+  await env.DB.prepare(
+    `UPDATE ai_uses SET ${column} = MAX(0, ${column} - 1) WHERE username = ?1 AND week = ?2`)
+    .bind(me.username, aiWeek(Date.now()).key).run();
+}
+
+const AI_RULES = `أنت داخل تطبيق MT APK، ومهمتك الوحيدة بناء وتعديل تطبيقات وألعاب ويب.
+
+لو طلب المستخدم مش طلب بناء أو تعديل تطبيق أو لعبة (سؤال عام، محادثة، نصيحة، كتابة، ترجمة، كود لغير تطبيق)، ارد بجملة واحدة بالعربي تبدأ بـ «${AI_REFUSAL}» وتقول إنك بتبني تطبيقات وألعاب بس. متكتبش كود في الحالة دي.
+
+لو الطلب تطبيق أو لعبة جديدة، اكتب التطبيق كامل في ملف HTML واحد:
+- كل CSS و JavaScript جوّه الملف. ممنوع أي مكتبة أو خط أو صورة أو ملف من الإنترنت، وممنوع أي طلب شبكة.
+- عربي و RTL ومناسب للموبايل، ويشتغل من غير إنترنت.
+- نفّذ كل الميزات المطلوبة فعليًا وبشكل كامل، مش هيكل فاضي ولا أزرار من غير وظيفة.
+- استخدم اسم التطبيق واللون والصلاحيات اللي المستخدم اختارها.
+- لو شاشة البداية متحركة: ابدأ بمشهد افتتاحي متحرك قصير يختفي لوحده بعد ثانية أو اتنين.
+- اخرج ملف HTML واحد كامل فقط، من <!DOCTYPE html> لـ </html>، بدون أي شرح وبدون علامات \`\`\`.
+
+لو الطلب تعديل على تطبيق موجود: خد الكود الحالي وطبّق التعديل المطلوب، ورجّع الملف كامل بعد التعديل (مش جزء منه ولا فرق).
+- حافظ على كل الميزات اللي في الكود القديم إلا اللي المستخدم طلب تغييرها.
+- نفس القواعد: ملف واحد كامل، بدون أي حاجة من الإنترنت، من <!DOCTYPE html> لـ </html>.`;
+
+function aiMessages(mode, idea, answers, code) {
+  const said = Object.keys(answers || {})
+    .filter((k) => answers[k] !== '' && answers[k] !== null && answers[k] !== undefined)
+    .map((k) => `${k}: ${answers[k]}`).join('\n');
+  if (mode === 'update') {
+    return [
+      { role: 'system', content: AI_RULES },
+      { role: 'user', content: `التعديل المطلوب: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}\n\nالكود الحالي:\n${code}` },
+    ];
+  }
+  return [
+    { role: 'system', content: AI_RULES },
+    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}` },
+  ];
+}
+
+/**
+ * The model streams chat chunks, each carrying its own metadata: this keeps only the text, so a phone
+ * on a weak connection gets the app itself (a few KB) instead of a megabyte of JSON. It also takes
+ * the place back when the answer was a refusal or got cut off before the end of the file.
+ */
+function aiStream(stream, onEnd) {
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let buffer = '';
+  let text = '';
+  return stream.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      buffer += decoder.decode(chunk, { stream: true });
+      let cut;
+      while ((cut = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, cut).trim();
+        buffer = buffer.slice(cut + 1);
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        let piece = '';
+        try {
+          const obj = JSON.parse(payload);
+          piece = (obj.choices && obj.choices[0] && obj.choices[0].delta && obj.choices[0].delta.content) || obj.response || '';
+        } catch (e) {
+          continue;
+        }
+        if (piece) {
+          text += piece;
+          controller.enqueue(encoder.encode(piece));
+        }
+      }
+    },
+    flush() {
+      try { onEnd(text); } catch (e) { /* the answer already went out */ }
+    },
+  }));
+}
+
+async function aiGenerate(request, env, me) {
+  const body = await request.json().catch(() => ({}));
+  const idea = String(body.idea || '').trim().slice(0, AI_MAX_IDEA);
+  const mode = body.mode === 'update' ? 'update' : 'build';
+  const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
+  const code = typeof body.code === 'string' ? body.code.slice(0, AI_MAX_CODE) : '';
+  if (!idea) return json({ error: 'bad_request' }, 400);
+  if (mode === 'update' && !code) return json({ error: 'bad_request' }, 400);
+
+  const claim = await aiClaim(env, me, mode);
+  if (!claim.ok) {
+    const q = claim.quota;
+    const message = claim.error === 'ai_update_sub'
+      ? 'تعديل التطبيقات للمشتركين بس. اشترك من صفحة الاشتراكات عشان تعدّل تطبيقاتك.'
+      : `خلصت حصتك من المساعد هذا الأسبوع (${q.used} من ${q.limit}). الحصة بتتجدد ${new Date(q.resets).toISOString().slice(0, 10)}.`;
+    return json({ error: claim.error, message, quota: q }, claim.error === 'ai_quota' ? 429 : 402);
+  }
+
+  let stream;
+  try {
+    stream = await env.AI.run(AI_MODEL, { messages: aiMessages(mode, idea, answers, code), max_tokens: AI_TOKENS, stream: true });
+  } catch (e) {
+    await aiGiveBack(env, me, mode);
+    return json({ error: 'ai_failed', message: 'المساعد مش قادر يشتغل دلوقتي. جرّب تاني بعد شوية.' }, 502);
+  }
+
+  const q = claim.quota;
+  const headers = {
+    'content-type': 'text/plain; charset=utf-8',
+    'cache-control': 'no-store',
+    'x-ai-plan': q.plan,
+    'x-ai-limit': String(q.limit === null ? '' : q.limit),
+    'x-ai-used': String(q.used),
+    'x-ai-resets': String(q.resets),
+    'x-ai-mode': mode,
+  };
+  return new Response(aiStream(stream, (text) => {
+    const clean = text.trim();
+    if (!clean || clean.startsWith(AI_REFUSAL) || !/<\/html>/i.test(clean)) {
+      // a refusal or a cut-off answer is not an app: give the place back
+      return aiGiveBack(env, me, mode);
+    }
+  }), { headers });
+}
+
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
@@ -108,6 +281,17 @@ export default {
       return json({ error: 'update', minVersion: MIN_VERSION_CODE, url: DOWNLOAD, message: UPDATE_MESSAGE }, 426);
     }
     if (path === '/install' && method === 'POST') return install(request, env);
+
+    if (path === '/ai/quota' && method === 'GET') {
+      const me = await whoami(request, env);
+      if (!me) return json({ error: 'login' }, 401);
+      return json(await aiQuota(env, me));
+    }
+    if (path === '/ai/generate' && method === 'POST') {
+      const me = await whoami(request, env);
+      if (!me) return json({ error: 'login' }, 401);
+      return aiGenerate(request, env, me);
+    }
 
     if (path === '/auth/register' && method === 'POST') return register(request, env);
 

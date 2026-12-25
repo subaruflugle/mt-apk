@@ -7,7 +7,11 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -39,6 +43,28 @@ public class MainActivity extends Activity {
     private boolean building;
     /** True while the "update the app" dialog is up, so it is shown once. */
     private volatile boolean updating;
+    /** The robot at the side: whistles now and then, and dances while music plays. */
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private ToneGenerator tones;
+    private boolean whistling;
+    private boolean musicPlaying;
+    private boolean resumed;
+    private final Runnable whistle = new Runnable() {
+        @Override
+        public void run() {
+            if (!whistling) return;
+            playWhistle();
+            ui.postDelayed(this, 32000);
+        }
+    };
+    private final Runnable watchMusic = new Runnable() {
+        @Override
+        public void run() {
+            if (!resumed) return;
+            checkMusic();
+            ui.postDelayed(this, 2000);
+        }
+    };
     /** "", "published" or "pub_fail": what happened on the update server for the last build. */
     private volatile String note = "";
     private ValueCallback<Uri[]> fileCallback;
@@ -105,6 +131,77 @@ public class MainActivity extends Activity {
                 if (!"true".equals(handled)) finish();
             }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        ui.postDelayed(watchMusic, 1200);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        resumed = false;
+        ui.removeCallbacks(watchMusic);
+        ui.removeCallbacks(whistle);
+        setMusic(false);
+        stopWhistle();
+    }
+
+    /** Music on the phone, from the system's own flag. No microphone, no recording, nothing is heard. */
+    private void checkMusic() {
+        AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        setMusic(audio != null && audio.isMusicActive());
+    }
+
+    private void setMusic(final boolean playing) {
+        if (playing == musicPlaying) return;
+        musicPlaying = playing;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (!isFinishing() && !isDestroyed()) {
+                    web.evaluateJavascript("onMusic(" + playing + ")", null);
+                }
+            }
+        });
+    }
+
+    /** A short three-note whistle, only when the phone is not silent and the app is in front. */
+    private void playWhistle() {
+        AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (audio == null || audio.getRingerMode() == AudioManager.RINGER_MODE_SILENT) return;
+        if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    ToneGenerator t = new ToneGenerator(AudioManager.STREAM_MUSIC, 40);
+                    t.startTone(ToneGenerator.TONE_PROP_BEEP2, 90);
+                    Thread.sleep(130);
+                    t.startTone(ToneGenerator.TONE_PROP_ACK, 90);
+                    Thread.sleep(130);
+                    t.startTone(ToneGenerator.TONE_PROP_BEEP, 120);
+                    Thread.sleep(400);
+                    t.release();
+                } catch (Exception ignored) {
+                    // a phone without a tone generator: the robot just stays quiet
+                }
+            }
+        }).start();
+    }
+
+    private void startWhistle() {
+        if (whistling) return;
+        whistling = true;
+        ui.postDelayed(whistle, 6000);
+    }
+
+    private void stopWhistle() {
+        whistling = false;
+        ui.removeCallbacks(whistle);
     }
 
     private SharedPreferences prefs() {
@@ -186,6 +283,26 @@ public class MainActivity extends Activity {
     private Object user() throws org.json.JSONException {
         if (Account.token(this).isEmpty()) return JSONObject.NULL;
         return new JSONObject().put("name", Account.username(this)).put("admin", Account.admin(this));
+    }
+
+    private void aiProgress(final int chars) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (!isFinishing() && !isDestroyed()) web.evaluateJavascript("onAiProgress(" + chars + ")", null);
+            }
+        });
+    }
+
+    private void aiDone(final int status, final String text) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (!isFinishing() && !isDestroyed()) {
+                    web.evaluateJavascript("onAiDone(" + status + "," + JSONObject.quote(text) + ")", null);
+                }
+            }
+        });
     }
 
     private class Bridge {
@@ -289,6 +406,70 @@ public class MainActivity extends Activity {
                             if (!isFinishing() && !isDestroyed()) web.evaluateJavascript(script, null);
                         }
                     });
+                }
+            }).start();
+        }
+
+        /** The robot at the side is on screen: whistle now and then. Off screen or in the back: quiet. */
+        @JavascriptInterface
+        public void whistle(String s, final boolean on) {
+            if (!ok(s)) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (on) startWhistle(); else stopWhistle();
+                }
+            });
+        }
+
+        /** Builds an app with the assistant; the answer streams in as it is written. */
+        @JavascriptInterface
+        public void ai(String s, final String json) {
+            if (!ok(s)) return;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    int status = 0;
+                    String answer = "";
+                    try {
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(Server.BASE + "/ai/generate").openConnection();
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(180000); // a whole app takes a while to write
+                        c.setRequestMethod("POST");
+                        c.setRequestProperty("x-app-version", String.valueOf(Server.versionCode));
+                        c.setRequestProperty("content-type", "application/json");
+                        String token = Account.token(MainActivity.this);
+                        if (!token.isEmpty()) c.setRequestProperty("authorization", "Bearer " + token);
+                        byte[] body = json.getBytes("UTF-8");
+                        c.setDoOutput(true);
+                        c.setFixedLengthStreamingMode(body.length);
+                        OutputStream out = c.getOutputStream();
+                        out.write(body);
+                        out.close();
+                        status = c.getResponseCode();
+                        InputStream in = status < 400 ? c.getInputStream() : c.getErrorStream();
+                        if (status != 200) {
+                            answer = in == null ? "" : new String(ApkPackager.readAll(in), "UTF-8");
+                        } else {
+                            // the server sends the app as plain text while it is being written
+                            StringBuilder text = new StringBuilder();
+                            java.io.Reader reader = new java.io.InputStreamReader(in, "UTF-8");
+                            char[] buffer = new char[4096];
+                            long reported = 0;
+                            for (int n; (n = reader.read(buffer)) > 0; ) {
+                                text.append(buffer, 0, n);
+                                if (text.length() - reported > 1500) {
+                                    reported = text.length();
+                                    aiProgress(text.length());
+                                }
+                            }
+                            answer = text.toString();
+                        }
+                        c.disconnect();
+                    } catch (Exception e) {
+                        status = 0;
+                    }
+                    aiDone(status, answer);
                 }
             }).start();
         }

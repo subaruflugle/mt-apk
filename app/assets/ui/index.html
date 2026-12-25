@@ -833,31 +833,67 @@
             <span id="toast-message">تم التحديث</span>
         </div>
 
-    </div>
+        <!-- المساعد: بيسأل أسئلة صغيرة وبعدها يبني التطبيق -->
+        <section id="screen-ai" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
+            <header class="bg-obsidian/85 border-b border-borderSubtle px-4 py-3.5 flex items-center justify-between">
+                <button type="button" data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
+                    <svg class="w-5 h-5 rtl-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <h2 class="text-base font-bold text-ink" data-i18n="assistant">المساعد</h2>
+                <div class="w-10"></div>
+            </header>
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-1">
+                    <p id="ai-quota" class="text-xs text-ink"></p>
+                    <p class="text-[11px] text-muted" data-i18n="aiPrivacy">الروبوت بيرقص لما يلاقي موسيقى شغالة على الجهاز — مش بيسمع ولا بيسجل حاجة.</p>
+                </div>
 
-    <div id="splash" class="fixed inset-0 z-[60] bg-obsidian flex flex-col items-center justify-center gap-5">
-        <div class="relative splash-icon">
-            <div class="absolute -inset-3 rounded-[36px] bg-gradient-to-tr from-rose-600 via-purple-600 to-sky-500 blur-xl splash-glow"></div>
-            <img src="logo.png" alt="" class="relative w-32 h-32 rounded-[28px] border border-white/20 object-cover">
-        </div>
-        <h1 class="text-2xl font-extrabold text-ink splash-name" dir="ltr">MT <span class="text-brand">APK</span></h1>
-    </div>
+                <div id="ai-step1" class="space-y-3">
+                    <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle">
+                        <button type="button" id="ai-new" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">تطبيق جديد</button>
+                        <button type="button" id="ai-upd" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">تعديل مشروع</button>
+                    </div>
+                    <div id="ai-projects" class="hidden space-y-2"></div>
+                    <textarea id="ai-idea" rows="4" maxlength="1200" class="w-full bg-card border border-borderSubtle focus:border-brand rounded-2xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none" data-i18n-ph="aiIdeaPh" placeholder="اكتب فكرتك: تطبيق أو لعبة، وإيه اللي عايزه فيها."></textarea>
+                    <button type="button" id="ai-next1" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold">التالي</button>
+                </div>
 
-    <!-- حوار النتيجة -->
-    <div id="dialog" class="hidden fixed inset-0 z-50 bg-black/70 items-center justify-center p-6">
-        <div class="w-full max-w-[340px] bg-surface border border-borderSubtle rounded-3xl p-5 text-center space-y-3">
-            <div id="spinner" class="mx-auto w-10 h-10 rounded-full border-4 border-brand/25 border-t-brand animate-spin"></div>
-            <h3 id="dialog-title" class="text-base font-bold text-ink"></h3>
-            <p id="dialog-text" class="text-xs font-mono text-muted break-all" dir="ltr"></p>
-            <p id="dialog-note" class="text-xs text-muted"></p>
-            <div id="dialog-actions" class="space-y-2">
-                <button type="button" id="do-install" data-i18n="install" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold">تثبيت</button>
-                <button type="button" id="do-save" data-i18n="save" class="btn-press w-full py-3 rounded-2xl bg-card border border-borderSubtle text-ink font-bold">حفظ APK</button>
-                <button type="button" id="do-close" data-i18n="close" class="w-full py-2 text-muted text-sm">إغلاق</button>
+                <div id="ai-step2" class="hidden space-y-3">
+                    <div id="ai-q-name" class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-2">
+                        <p class="text-xs font-bold text-brand">اسم التطبيق</p>
+                        <input id="ai-name" type="text" maxlength="40" class="w-full bg-card border border-borderSubtle focus:border-brand rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none" placeholder="سيبها عليك">
+                        <p class="text-xs font-bold text-brand">اسم الباكدج</p>
+                        <input id="ai-pkg" type="text" dir="ltr" maxlength="60" class="w-full bg-card border border-borderSubtle focus:border-brand rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none" placeholder="com.mtapk.ai.xxxx">
+                        <p class="text-xs font-bold text-brand">اللون</p>
+                        <div id="ai-colors" class="flex flex-wrap gap-2"></div>
+                    </div>
+                    <div id="ai-q-extras" class="hidden bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-2">
+                        <p class="text-xs font-bold text-brand">تحديثات تلقائية للتطبيق؟</p>
+                        <div id="ai-auto" class="flex flex-wrap gap-2"></div>
+                        <p class="text-xs font-bold text-brand">تحب تضيف إعلانات؟</p>
+                        <div id="ai-ads" class="flex flex-wrap gap-2"></div>
+                    </div>
+                    <button type="button" id="ai-next2" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold">التالي</button>
+                </div>
+
+                <div id="ai-step3" class="hidden space-y-3">
+                    <div id="ai-q-perms" class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-2">
+                        <p class="text-xs font-bold text-brand">الصلاحيات</p>
+                        <div id="ai-perms" class="flex flex-wrap gap-2"></div>
+                        <p class="text-xs font-bold text-brand">شاشة البداية متحركة؟</p>
+                        <div id="ai-splash" class="flex flex-wrap gap-2"></div>
+                    </div>
+                    <button type="button" id="ai-go" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold">إنشاء التطبيق</button>
+                </div>
+
+                <div id="ai-run" class="hidden bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-2">
+                    <p id="ai-run-text" class="text-sm font-bold text-ink">المساعد بيبني التطبيق…</p>
+                    <p id="ai-run-count" class="text-xs text-muted" dir="ltr"></p>
+                </div>
             </div>
-        </div>
-    </div>
-    <!-- دليل الاستخدام: روبوت بيشرح التطبيق خطوة بخطوة -->
+        </section>
+
+        <!-- دليل الاستخدام: روبوت بيشرح التطبيق خطوة بخطوة -->
     <div id="guide">
         <div id="guide-dim"></div>
         <div id="guide-spot"></div>
@@ -886,6 +922,48 @@
         </div>
     </div>
 
+    <!-- الروبوت المساعد: بيرقص لما يلاقي موسيقى شغالة على الجهاز (من غير ما يسمع حاجة) -->
+    <button type="button" id="ai-fab" class="hidden" aria-label="assistant">
+        <span id="ai-laugh">هههه</span>
+        <svg id="ai-bot" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="8" y="15" width="48" height="41" rx="14" fill="rgb(24,26,32)" stroke="#E11D48" stroke-width="2.5"/>
+            <line x1="32" y1="6" x2="32" y2="15" stroke="#E11D48" stroke-width="2.5"/>
+            <circle cx="32" cy="5" r="3.5" fill="#E11D48"/>
+            <circle cx="23" cy="33" r="4.5" fill="#E11D48"/>
+            <circle cx="41" cy="33" r="4.5" fill="#E11D48"/>
+            <path d="M23 44 Q32 51 41 44" stroke="#E11D48" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <g id="ai-phones">
+                <path d="M12 32 a20 18 0 0 1 40 0" stroke="#E11D48" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <rect x="4" y="27" width="11" height="17" rx="5.5" fill="#E11D48"/>
+                <rect x="49" y="27" width="11" height="17" rx="5.5" fill="#E11D48"/>
+            </g>
+        </svg>
+    </button>
+
+    </div>
+
+    <div id="splash" class="fixed inset-0 z-[60] bg-obsidian flex flex-col items-center justify-center gap-5">
+        <div class="relative splash-icon">
+            <div class="absolute -inset-3 rounded-[36px] bg-gradient-to-tr from-rose-600 via-purple-600 to-sky-500 blur-xl splash-glow"></div>
+            <img src="logo.png" alt="" class="relative w-32 h-32 rounded-[28px] border border-white/20 object-cover">
+        </div>
+        <h1 class="text-2xl font-extrabold text-ink splash-name" dir="ltr">MT <span class="text-brand">APK</span></h1>
+    </div>
+
+    <!-- حوار النتيجة -->
+    <div id="dialog" class="hidden fixed inset-0 z-50 bg-black/70 items-center justify-center p-6">
+        <div class="w-full max-w-[340px] bg-surface border border-borderSubtle rounded-3xl p-5 text-center space-y-3">
+            <div id="spinner" class="mx-auto w-10 h-10 rounded-full border-4 border-brand/25 border-t-brand animate-spin"></div>
+            <h3 id="dialog-title" class="text-base font-bold text-ink"></h3>
+            <p id="dialog-text" class="text-xs font-mono text-muted break-all" dir="ltr"></p>
+            <p id="dialog-note" class="text-xs text-muted"></p>
+            <div id="dialog-actions" class="space-y-2">
+                <button type="button" id="do-install" data-i18n="install" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold">تثبيت</button>
+                <button type="button" id="do-save" data-i18n="save" class="btn-press w-full py-3 rounded-2xl bg-card border border-borderSubtle text-ink font-bold">حفظ APK</button>
+                <button type="button" id="do-close" data-i18n="close" class="w-full py-2 text-muted text-sm">إغلاق</button>
+            </div>
+        </div>
+    </div>
     <script src="app.js"></script>
 </body>
 </html>

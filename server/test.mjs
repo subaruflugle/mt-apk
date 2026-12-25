@@ -14,7 +14,11 @@ const statement = (sql, args = []) => ({
   run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
 });
 const store = new Map();
+const sse = (text) => new Response(text.split('').map((c) =>
+  'data: ' + JSON.stringify({ choices: [{ delta: { content: c } }] }) + '\n\n').join('') + 'data: [DONE]\n\n').body;
+let aiAnswer = '<!DOCTYPE html><html><body>ok</body></html>';
 const env = {
+  AI: { run: async () => sse(aiAnswer) },
   DB: { prepare: (sql) => statement(sql) },
   APPS: {
     get: async (k, type) => { const v = store.get(k); return v === undefined ? null : type === 'json' ? JSON.parse(v) : v; },
@@ -149,4 +153,44 @@ assert.equal((await api('GET', '/admin/users', admin.token)).installs.length, 0)
 await call('POST', '/install', { authorization: 'Bearer ' + admin.token },
   JSON.stringify({ device: 'admin-phone-1', version: MIN_VERSION_CODE, model: 'Pixel 7' }));
 assert.equal((await api('GET', '/admin/users', admin.token)).installs.length, 0);
+// the assistant: one free build a week, no updates on the free plan, and a refusal is not charged
+const aiQuota = async (token) => api('GET', '/ai/quota', token);
+let q = await aiQuota(admin.token);
+assert.equal(q.admin, true);
+const mono = (await api('POST', '/admin/users', admin.token, { username: 'ziad', password: 'secret1' })).ok;
+assert.ok(mono);
+const ziad = (await api('POST', '/auth/login', null, { username: 'ziad', password: 'secret1' })).token;
+q = await aiQuota(ziad);
+assert.deepEqual([q.plan, q.limit, q.used, q.builds, q.updates], ['free', 1, 0, 0, 0]);
+assert.ok(q.resets > Date.now());
+// the answer comes back as plain text: the model's chat metadata is stripped in the worker
+const gen = async (token, body) => {
+  const r = await call('POST', '/ai/generate', { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, JSON.stringify(body));
+  return { status: r.status, text: await r.text(), headers: r.headers };
+};
+let out = await gen(ziad, { idea: 'لعبة ذاكرة', answers: { 'اسم التطبيق': 'ذاكرة' } });
+assert.equal(out.status, 200);
+assert.ok(out.text.includes('<!DOCTYPE html>'));
+q = await aiQuota(ziad);
+assert.deepEqual([q.used, q.builds], [1, 1]);
+out = await gen(ziad, { idea: 'لعبة تانية' });
+assert.equal(out.status, 429);
+assert.ok(out.text.includes('حصتك'));
+assert.ok(JSON.parse(out.text).message.includes('حصتك'));
+assert.equal((await gen(ziad, { idea: 'عدّل اللعبة', mode: 'update', code: '<html></html>' })).status, 402);
+// a refusal gives the place back
+await api('POST', '/admin/users/ziad', admin.token, { plan: 'week' });
+q = await aiQuota(ziad);
+assert.deepEqual([q.plan, q.limit, q.used], ['week', 2, 1]);
+aiAnswer = 'رفض: أنا ببني تطبيقات وألعاب بس.';
+out = await gen(ziad, { idea: 'اكتب لي مقال' });
+assert.equal(out.status, 200);
+q = await aiQuota(ziad);
+assert.equal(q.used, 1); // refunded
+aiAnswer = '<!DOCTYPE html><html><body>v2</body></html>';
+out = await gen(ziad, { idea: 'زوّد عدّاد', mode: 'update', code: '<html>old</html>' });
+assert.equal(out.status, 200);
+q = await aiQuota(ziad);
+assert.deepEqual([q.used, q.builds, q.updates], [2, 1, 1]);
+assert.equal((await gen(ziad, { idea: 'زوّد تاني', mode: 'update', code: '<html>old</html>' })).status, 429);
 console.log('SERVER CHECKS PASSED');

@@ -7,7 +7,7 @@ if (raw) {
   boot = JSON.parse(raw.info());
   bridge = {};
   ['saveSettings', 'build', 'api', 'signOut', 'sync', 'projects', 'deleteProject', 'install', 'save', 'device',
-   'openUrl', 'projectHtml', 'saveDraft', 'loadDraft'].forEach(function (name) {
+   'openUrl', 'projectHtml', 'saveDraft', 'loadDraft', 'whistle', 'ai'].forEach(function (name) {
     bridge[name] = function () { return raw[name].apply(raw, [boot.secret].concat([].slice.call(arguments))); };
   });
 }
@@ -38,6 +38,15 @@ var T = {
     username: 'اسم المستخدم', password: 'كلمة المرور', account: 'الحساب', users: 'المستخدمون', logout: 'تسجيل الخروج',
     search: 'بحث بالاسم أو الهاتف أو الجهاز', devices: 'أجهزة بدون حساب', lastSeen: 'آخر ظهور', notRegistered: 'لم يسجل حساب', noDevices: 'لا توجد أجهزة بدون حساب',
     guide: 'دليل الاستخدام', guideSkip: 'تخطي', guideNext: 'التالي', guideDone: 'تم',
+    assistant: 'المساعد', aiQuota: 'المتبقي لك هذا الأسبوع: {left} من {limit} (بناء {builds} · تعديل {updates}) · بيتجدد {date}',
+    aiPrivacy: 'الروبوت بيرقص لما يلاقي موسيقى شغالة على الجهاز — مش بيسمع ولا بيسجل حاجة.',
+    aiBuild: 'ابنِ التطبيق', aiIdeaPh: 'اكتب فكرتك: تطبيق أو لعبة، وإيه اللي عايزه فيها.',
+    aiUpdateIdea: 'اكتب إيه اللي عايز تغيّره في المشروع ده.',
+    aiAdmin: 'حساب الأدمن: المساعد مفتوح من غير حصة.', aiLoading: 'بجيب حصتك…',
+    aiYou: 'سيبها عليك', aiNeedIdea: 'اكتب فكرتك الأول', aiNeedProject: 'اختار المشروع اللي عايز تعدّله',
+    aiNoProjects: 'مفيش مشاريع لسه. اعمل تطبيق الأول.', aiFailed: 'المساعد مش قادر يبني دلوقتي، جرّب تاني.',
+    aiRefused: 'المساعد بيبني تطبيقات وألعاب بس.', aiDefaultName: 'تطبيق المساعد',
+    aiAds: 'الإعلانات محتاجة معرّفاتك: اكتبها تحت واضغط تجميع.', aiRunning: 'المساعد بيبني التطبيق…',
     oldPass: 'كلمة المرور الحالية', newPass: 'كلمة المرور الجديدة', changePass: 'تغيير كلمة المرور', passChanged: 'تم تغيير كلمة المرور',
     allowSignup: 'السماح بإنشاء حسابات جديدة', addUser: 'إضافة مستخدم', add: 'إضافة', added: 'تمت الإضافة',
     block: 'إيقاف', unblock: 'تفعيل', blocked: 'موقوف', adminTag: 'أدمن',
@@ -96,6 +105,15 @@ var T = {
     username: 'Username', password: 'Password', account: 'Account', users: 'Users', logout: 'Sign out',
     search: 'Search by name, phone or device', devices: 'Devices without an account', lastSeen: 'Last seen', notRegistered: 'No account yet', noDevices: 'No devices without an account',
     guide: 'How to use the app', guideSkip: 'Skip', guideNext: 'Next', guideDone: 'Done',
+    assistant: 'Assistant', aiQuota: 'Left this week: {left} of {limit} (builds {builds} · updates {updates}) · resets {date}',
+    aiPrivacy: 'The robot only dances when music is playing on the device — it never listens or records.',
+    aiBuild: 'Build the app', aiIdeaPh: 'Describe your idea: an app or a game, and what it should do.',
+    aiUpdateIdea: 'Describe what you want changed in this project.',
+    aiAdmin: 'Admin account: the assistant has no limit.', aiLoading: 'Reading your allowance…',
+    aiYou: 'You choose', aiNeedIdea: 'Write your idea first', aiNeedProject: 'Pick the project you want to change',
+    aiNoProjects: 'No projects yet. Build one first.', aiFailed: 'The assistant cannot build right now, try again.',
+    aiRefused: 'The assistant only builds apps and games.', aiDefaultName: 'Assistant app',
+    aiAds: 'Ads need your own ids: type them below and press Build.', aiRunning: 'The assistant is building…',
     oldPass: 'Current password', newPass: 'New password', changePass: 'Change password', passChanged: 'Password changed',
     allowSignup: 'Allow new sign-ups', addUser: 'Add user', add: 'Add', added: 'Added',
     block: 'Block', unblock: 'Unblock', blocked: 'Blocked', adminTag: 'Admin',
@@ -164,6 +182,11 @@ function navigateTo(id) {
   if (!user && id !== 'screen-login') return;
   if (id === 'screen-admin' && !(user && user.admin)) return;
   all('.screen-view', function (e) { e.classList.toggle('active', e.id === id); });
+  var fab = $('ai-fab');
+  var home = id === 'screen-home' && !!user;
+  fab.classList.toggle('hidden', !home);
+  if (!home) fab.classList.remove('dance');
+  if (bridge) bridge.whistle(home);
 }
 
 /** Called by the Android back button. */
@@ -845,6 +868,287 @@ document.addEventListener('click', function (e) {
 $('do-install').addEventListener('click', function () { bridge.install(); });
 $('do-save').addEventListener('click', function () { bridge.save(); });
 $('do-close').addEventListener('click', closeDialog);
+
+// ---------- the assistant: builds and rewrites apps ----------
+var AI_COLORS = [
+  { id: 'أزرق', css: '#2f6fed' }, { id: 'أحمر', css: '#e11d48' }, { id: 'أخضر', css: '#16a34a' },
+  { id: 'بنفسجي', css: '#7c3aed' }, { id: 'برتقالي', css: '#ea580c' }
+];
+var AI_PERMS = [
+  { id: 'إنترنت', list: ['android.permission.INTERNET'] },
+  { id: 'كاميرا', list: ['android.permission.CAMERA'] },
+  { id: 'الموقع', list: ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'] },
+  { id: 'ميكروفون', list: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'] },
+  { id: 'تخزين', list: ['android.permission.WRITE_EXTERNAL_STORAGE'] }
+];
+var ai = null;
+
+function aiReset() {
+  ai = { mode: 'build', project: null, perms: ['إنترنت'], colour: '', splash: '', auto: '', ads: '', answers: {}, busy: false };
+}
+
+function aiOpen() {
+  aiReset();
+  $('ai-idea').value = '';
+  $('ai-name').value = '';
+  $('ai-pkg').value = '';
+  $('ai-run').classList.add('hidden');
+  aiMode('build');
+  aiChips();
+  aiQuota();
+  navigateTo('screen-ai');
+}
+
+function aiQuota() {
+  $('ai-quota').textContent = t('aiLoading');
+  api('GET', '/ai/quota', null, function (error, data) {
+    if (error) { $('ai-quota').textContent = t(error); return; }
+    if (data.admin || data.limit === null) { $('ai-quota').textContent = t('aiAdmin'); return; }
+    var left = Math.max(0, data.limit - data.used);
+    var when = new Date(data.resets).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB');
+    $('ai-quota').textContent = t('aiQuota').replace('{left}', left).replace('{limit}', data.limit)
+      .replace('{builds}', data.builds).replace('{updates}', data.updates).replace('{date}', when);
+  });
+}
+
+function aiMode(mode) {
+  ai.mode = mode;
+  $('ai-new').classList.toggle('on', mode === 'build');
+  $('ai-upd').classList.toggle('on', mode === 'update');
+  $('ai-projects').classList.toggle('hidden', mode !== 'update');
+  $('ai-idea').placeholder = t(mode === 'update' ? 'aiUpdateIdea' : 'aiIdeaPh');
+  if (mode === 'update') aiProjects();
+  aiStep(1);
+}
+
+function aiStep(n) {
+  ['ai-step1', 'ai-step2', 'ai-step3'].forEach(function (id, i) {
+    $(id).classList.toggle('hidden', i + 1 !== n);
+  });
+  var update = ai.mode === 'update';
+  $('ai-q-name').classList.toggle('hidden', update);
+  $('ai-q-extras').classList.toggle('hidden', !update);
+  $('ai-q-perms').classList.toggle('hidden', update);
+  $('ai-next2').textContent = update ? t('aiBuild') : t('guideNext');
+}
+
+function aiProjects() {
+  var box = $('ai-projects');
+  box.textContent = '';
+  var list = [];
+  try { list = JSON.parse(bridge.projects()); } catch (e) { list = []; }
+  if (!list.length) { box.appendChild(element('p', 'text-xs text-muted', t('aiNoProjects'))); return; }
+  list.forEach(function (p) {
+    var on = ai.project && ai.project.id === p.id;
+    var card = element('button', 'btn-press w-full text-start rounded-2xl bg-card border p-3 space-y-1 ' + (on ? 'border-brand' : 'border-borderSubtle'));
+    card.type = 'button';
+    card.appendChild(element('p', 'text-sm font-bold text-ink', p.appName || p.packageName));
+    card.appendChild(element('p', 'text-xs text-muted', (p.packageName || '') + ' · v' + (p.versionName || '1.0')));
+    card.addEventListener('click', function () { ai.project = p; aiProjects(); });
+    box.appendChild(card);
+  });
+}
+
+function aiChip(text, on, fn) {
+  var b = element('button', 'ai-chip btn-press' + (on ? ' on' : ''), text);
+  b.type = 'button';
+  b.addEventListener('click', fn);
+  return b;
+}
+
+function aiChips() {
+  var colours = $('ai-colors');
+  colours.textContent = '';
+  AI_COLORS.forEach(function (c) {
+    colours.appendChild(aiChip(c.id, ai.colour === c.id, function () {
+      ai.colour = ai.colour === c.id ? '' : c.id;
+      aiChips();
+    }));
+  });
+  colours.appendChild(aiChip(t('aiYou'), ai.colour === '', function () { ai.colour = ''; aiChips(); }));
+
+  var perms = $('ai-perms');
+  perms.textContent = '';
+  AI_PERMS.forEach(function (p) {
+    var on = ai.perms.indexOf(p.id) >= 0;
+    perms.appendChild(aiChip(p.id, on, function () {
+      var i = ai.perms.indexOf(p.id);
+      if (i >= 0) ai.perms.splice(i, 1); else ai.perms.push(p.id);
+      aiChips();
+    }));
+  });
+
+  var splash = $('ai-splash');
+  splash.textContent = '';
+  [['نعم', 'yes'], ['لا', 'no'], [t('aiYou'), '']].forEach(function (o) {
+    splash.appendChild(aiChip(o[0], ai.splash === o[1], function () { ai.splash = o[1]; aiChips(); }));
+  });
+
+  var auto = $('ai-auto');
+  auto.textContent = '';
+  [['نعم', 'yes'], ['لا', 'no'], [t('aiYou'), '']].forEach(function (o) {
+    auto.appendChild(aiChip(o[0], ai.auto === o[1], function () { ai.auto = o[1]; aiChips(); }));
+  });
+
+  var ads = $('ai-ads');
+  ads.textContent = '';
+  [['نعم', 'yes'], ['لا', 'no'], [t('aiYou'), '']].forEach(function (o) {
+    ads.appendChild(aiChip(o[0], ai.ads === o[1], function () { ai.ads = o[1]; aiChips(); }));
+  });
+}
+
+function aiGo() {
+  if (!ai || ai.busy) return;
+  var idea = $('ai-idea').value.trim();
+  if (!idea) { showToast(t('aiNeedIdea')); aiStep(1); return; }
+  if (ai.mode === 'update' && !ai.project) { showToast(t('aiNeedProject')); return; }
+  var answers = {};
+  if (ai.mode === 'build') {
+    answers['اسم التطبيق'] = $('ai-name').value.trim() || t('aiYou');
+    answers['اسم الباكدج'] = $('ai-pkg').value.trim() || t('aiYou');
+    answers['اللون'] = ai.colour || t('aiYou');
+    answers['الصلاحيات'] = ai.perms.join('، ') || t('aiYou');
+    answers['شاشة البداية متحركة'] = ai.splash === 'yes' ? 'نعم' : ai.splash === 'no' ? 'لا' : t('aiYou');
+  } else {
+    answers['تحديثات تلقائية'] = ai.auto === 'yes' ? 'نعم' : ai.auto === 'no' ? 'لا' : t('aiYou');
+    answers['إعلانات'] = ai.ads === 'yes' ? 'نعم' : ai.ads === 'no' ? 'لا' : t('aiYou');
+  }
+  ai.answers = answers;
+  var payload = { idea: idea, mode: ai.mode, answers: answers };
+  if (ai.mode === 'update') {
+    var code = '';
+    try { code = unb64(bridge.projectHtml(ai.project.id)); } catch (e) { code = ''; }
+    if (!code) { showToast(t('aiFailed')); return; }
+    payload.code = code;
+  }
+  ai.busy = true;
+  aiStep(0);
+  $('ai-run').classList.remove('hidden');
+  $('ai-run-text').textContent = t('aiRunning');
+  $('ai-run-count').textContent = '';
+  bridge.ai(JSON.stringify(payload));
+}
+
+function unb64(text) {
+  var bin = atob(text), bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  if (window.TextDecoder) return new TextDecoder().decode(bytes);
+  return decodeURIComponent(escape(bin));
+}
+
+/** Called from Android while the answer streams in. */
+function onAiProgress(chars) {
+  if (!ai || !ai.busy) return;
+  $('ai-run-count').textContent = chars + ' / 1000';
+}
+
+/** Called from Android when the assistant is done (or refused). */
+function onAiDone(status, text) {
+  if (!ai) return;
+  ai.busy = false;
+  $('ai-run').classList.add('hidden');
+  if (status === 0) { showToast(t('offline')); aiStep(1); return; }
+  if (status !== 200) {
+    var data = {};
+    try { data = JSON.parse(text); } catch (e) { /* not JSON */ }
+    showToast(data.message || t('aiFailed'));
+    if (data.error === 'ai_quota') aiQuota();
+    aiStep(1);
+    return;
+  }
+  var html = aiClean(text);
+  if (!html) { showToast(t('aiRefused')); aiStep(1); return; }
+  aiBuildApp(html);
+}
+
+/** The answer may come wrapped in ```html fences or with a word before it. */
+function aiClean(text) {
+  var out = String(text || '').trim();
+  if (out.indexOf('رفض') === 0) { showToast(out); return null; }
+  out = out.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
+  var start = out.search(/<!DOCTYPE html/i);
+  if (start < 0) start = out.search(/<html/i);
+  var end = out.toLowerCase().lastIndexOf('</html>');
+  if (start < 0 || end < start) return null;
+  return out.slice(start, end + 7);
+}
+
+/** A square icon in the chosen colour with the app's first letter. */
+function aiIcon(colour, letter) {
+  var size = 512, c = document.createElement('canvas');
+  c.width = c.height = size;
+  var g = c.getContext('2d');
+  g.fillStyle = colour;
+  g.fillRect(0, 0, size, size);
+  g.fillStyle = 'rgba(255,255,255,.16)';
+  g.beginPath();
+  g.arc(size * 0.5, size * 0.16, size * 0.42, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#fff';
+  g.font = 'bold ' + Math.round(size * 0.52) + 'px Tajawal, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText((letter || '؟').toUpperCase(), size / 2, size * 0.54);
+  return c.toDataURL('image/png');
+}
+
+/** Hands the generated code to the normal build, so it lands in Projects like any other app. */
+function aiBuildApp(html) {
+  var update = ai.mode === 'update' && ai.project;
+  var name = ($('ai-name').value || '').trim() || t('aiDefaultName');
+  var pkg = ($('ai-pkg').value || '').trim() || ('com.mtapk.ai.' + Date.now().toString(16).slice(-6));
+  openForm('html', update ? ai.project : null);
+  if (!update) {
+    $('html-name').value = name;
+    $('html-pkg').value = pkg;
+  }
+  htmlFile = { name: 'index.html', base64: b64(html) };
+  all('#screen-html input[data-perm]', function (b) {
+    var first = b.dataset.perm.split(',')[0];
+    b.checked = ai.perms.some(function (id) {
+      var spec = null;
+      AI_PERMS.forEach(function (p) { if (p.id === id) spec = p; });
+      return spec && spec.list.indexOf(first) >= 0;
+    });
+  });
+  htmlLabels();
+  if (update) {
+    $('html-auto').checked = ai.auto !== 'no' && isPaid();
+  }
+  if (ai.ads === 'yes') { showToast(t('aiAds')); return; } // his own ad ids are typed in the form
+  var colour = '#E11D48';
+  AI_COLORS.forEach(function (c) { if (c.id === ai.colour) colour = c.css; });
+  if (update) {
+    setTimeout(aiBuildNow, 220); // let the project's own icon load
+    return;
+  }
+  var img = new Image();
+  img.onload = function () {
+    setIconImage('html', img);
+    setTimeout(aiBuildNow, 80);
+  };
+  img.src = aiIcon(colour, name.charAt(0));
+}
+
+function aiBuildNow() {
+  var spec = collect('html');
+  openDialog(t('building'), '', false);
+  bridge.build(JSON.stringify(spec));
+}
+
+$('ai-fab').addEventListener('click', aiOpen);
+$('ai-new').addEventListener('click', function () { aiMode('build'); });
+$('ai-upd').addEventListener('click', function () { aiMode('update'); });
+$('ai-next1').addEventListener('click', function () { aiStep(ai.mode === 'update' ? 2 : 2); });
+$('ai-next2').addEventListener('click', function () { if (ai.mode === 'update') aiGo(); else aiStep(3); });
+$('ai-go').addEventListener('click', aiGo);
+
+/** Called from Android: music is playing on the phone (no microphone, nothing is heard). */
+function onMusic(playing) {
+  var fab = $('ai-fab');
+  if (!fab) return;
+  fab.classList.toggle('dance', !!playing && !fab.classList.contains('hidden'));
+}
 
 // ---------- guide: a robot that explains the app, once ----------
 // Fixed text, no network. The first step runs before the account exists; the rest after it.
