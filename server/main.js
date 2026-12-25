@@ -87,6 +87,8 @@ async function install(request, env) {
   const version = Number(body.version) || 0;
   const name = typeof body.versionName === 'string' ? body.versionName.slice(0, 20) : null;
   const model = typeof body.model === 'string' ? body.model.slice(0, 60) : null;
+  // the build's own emulator is not a person: keep it out of the admin's list
+  if (model && /SDK built for/.test(model)) return json({ ok: true });
   // a phone that is signed in is not "without an account"
   const me = request.headers.get('authorization') ? await whoami(request, env) : null;
   await env.DB.prepare(

@@ -142,6 +142,9 @@ const hoda = await call('POST', '/auth/register', { 'cf-connecting-ip': '10.9.9.
 assert.equal(hoda.status, 200);
 assert.equal((await api('GET', '/admin/users', admin.token)).installs.length, 0); // now an account
 assert.equal((await call('POST', '/install', {}, JSON.stringify({ device: 'x' }))).status, 400);
+// the CI emulator is not listed
+await call('POST', '/install', {}, JSON.stringify({ device: 'emulator-1', version: MIN_VERSION_CODE, model: 'unknown Android SDK built for x86_64' }));
+assert.equal((await api('GET', '/admin/users', admin.token)).installs.length, 0);
 // a phone that is signed in is not "without an account"
 await call('POST', '/install', { authorization: 'Bearer ' + admin.token },
   JSON.stringify({ device: 'admin-phone-1', version: MIN_VERSION_CODE, model: 'Pixel 7' }));
