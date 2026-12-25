@@ -229,6 +229,17 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** A newer release exists: the page shows the update dialog and the user decides. */
+    void offerUpdate(final String json) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed()) return;
+                web.evaluateJavascript("onUpdate(" + JSONObject.quote(json) + ")", null);
+            }
+        });
+    }
+
     /** The server refused this build: say so in Arabic and offer the update. */
     private void needsUpdate() {
         runOnUiThread(new Runnable() {
@@ -514,9 +525,23 @@ public class MainActivity extends Activity {
             return android.provider.Settings.Secure.getString(getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
         }
 
+        /** The newer release found on this start, or "" when there is none. */
+        @JavascriptInterface
+        public String updateInfo() {
+            String found = Updater.found();
+            return found == null ? "" : found;
+        }
+
+        /** «تحديث مباشر»: download the newer release and let the system installer apply it. */
+        @JavascriptInterface
+        public void installUpdate(String s) {
+            if (!ok(s)) return;
+            Updater.install(MainActivity.this);
+        }
+
         @JavascriptInterface
         public void openUrl(String s, String url) {
-            if (!ok(s) || !url.startsWith("https://wa.me/")) return;
+            if (!ok(s) || !(url.startsWith("https://wa.me/") || url.startsWith("https://mtapk.pages.dev"))) return;
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             } catch (Exception e) {

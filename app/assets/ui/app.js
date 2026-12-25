@@ -7,7 +7,7 @@ if (raw) {
   boot = JSON.parse(raw.info());
   bridge = {};
   ['saveSettings', 'build', 'api', 'signOut', 'sync', 'projects', 'deleteProject', 'install', 'save', 'device',
-   'openUrl', 'projectHtml', 'saveDraft', 'loadDraft', 'whistle', 'ai'].forEach(function (name) {
+   'openUrl', 'projectHtml', 'saveDraft', 'loadDraft', 'whistle', 'ai', 'updateInfo', 'installUpdate'].forEach(function (name) {
     bridge[name] = function () { return raw[name].apply(raw, [boot.secret].concat([].slice.call(arguments))); };
   });
 }
@@ -59,6 +59,11 @@ var T = {
     projects: 'المشاريع', projectsSub: 'كل تطبيقاتك محفوظة في حسابك', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
     sync_later: 'سيُحفظ في حسابك عند توفر الإنترنت',
     updateTitle: 'تحديث المشروع', edit: 'تحديث', del: 'حذف', confirmDel: 'اضغط مرة أخرى للحذف',
+    newVersionTitle: 'هناك تحديث جديد',
+    newVersionBody: 'فيه نسخة أحدث من MT APK. تحدّث دلوقتي والتطبيق هيتحدّث في مكانه، أو افتح الموقع تحمّلها منه.',
+    newVersionDirect: 'تحديث مباشر',
+    newVersionSite: 'من الموقع',
+    newVersionLater: 'بعدين',
     keepFile: 'الملف الحالي (اختر ملفاً لتغييره)', autoUpdate: 'تحديث تلقائي للمستخدمين',
     autoUpdateHint: 'يُرفع التطبيق للسيرفر، ومن معه نسخة قديمة يُطلب منه التحديث عند فتحها',
     published: 'تم نشر التحديث للمستخدمين ✅', pub_fail: 'تم إنشاء التطبيق لكن فشل النشر. تأكد من الإنترنت واضغط إنشاء مرة أخرى.',
@@ -128,6 +133,11 @@ var T = {
     projects: 'Projects', projectsSub: 'All your apps, saved to your account', noProjects: 'No projects yet. Every app you build shows up here.',
     sync_later: 'Will be saved to your account when online',
     updateTitle: 'Update project', edit: 'Update', del: 'Delete', confirmDel: 'Tap again to delete',
+    newVersionTitle: 'A new update is available',
+    newVersionBody: 'A newer version of MT APK is out. Update now and it installs in place, or open the site and download it from there.',
+    newVersionDirect: 'Update now',
+    newVersionSite: 'From the site',
+    newVersionLater: 'Later',
     keepFile: 'Current file (choose one to replace it)', autoUpdate: 'Automatic updates for users',
     autoUpdateHint: 'The app is uploaded to the server, and older copies are asked to update when opened',
     published: 'Update published to your users ✅', pub_fail: 'The app was built but publishing failed. Check the internet and build again.',
@@ -1922,6 +1932,45 @@ function aiFileBubble(name, size, cut) {
   row.appendChild(bubble);
   $('ai-chat').appendChild(row);
   aiScroll();
+}
+
+/* A newer release: the app asks, and he decides. Nothing installs on its own. */
+var updateShown = '';
+
+function onUpdate(json) {
+  var info = null;
+  try { info = JSON.parse(String(json || '')); } catch (e) { info = null; }
+  if (!info || !info.url) return;
+  if (updateShown === String(info.version)) return; // asked once for this version
+  updateShown = String(info.version);
+  var box = $('update');
+  if (!box) return;
+  box.classList.remove('hidden');
+  box.classList.add('flex');
+}
+
+function updateClose() {
+  var box = $('update');
+  if (!box) return;
+  box.classList.add('hidden');
+  box.classList.remove('flex');
+}
+
+if ($('update-direct')) {
+  $('update-direct').addEventListener('click', function () {
+    updateClose();
+    if (bridge && bridge.installUpdate) bridge.installUpdate();
+  });
+  $('update-site').addEventListener('click', function () {
+    updateClose();
+    if (bridge && bridge.openUrl) bridge.openUrl('https://mtapk.pages.dev');
+  });
+  $('update-later').addEventListener('click', updateClose);
+}
+
+// the check may have finished before this page was ready: ask once it is
+if (bridge && bridge.updateInfo) {
+  try { var knownUpdate = bridge.updateInfo(); if (knownUpdate) onUpdate(knownUpdate); } catch (e) { /* no update */ }
 }
 
 $('ai-fab').addEventListener('click', aiOpen);

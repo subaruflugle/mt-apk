@@ -14,11 +14,23 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** On start: if GitHub has a newer release (tag build-N), download and install it. */
+/**
+ * On start: if GitHub has a newer release (tag build-N), the app offers it. Nothing is installed
+ * unless the user picks «تحديث مباشر»; the other choice opens the site.
+ */
 final class Updater {
     private static final String LATEST = "https://api.github.com/repos/subaruflugle/mt-apk/releases/latest";
+    /** The newer release found on this start, as {"version":N,"url":"…"}, or null. */
+    private static volatile String found;
+    private static volatile boolean looking;
+
+    static String found() {
+        return found;
+    }
 
     static void check(final Activity activity) {
+        if (looking) return;
+        looking = true;
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -31,15 +43,32 @@ final class Updater {
                     for (int i = 0; i < assets.length(); i++) {
                         String url = assets.getJSONObject(i).getString("browser_download_url");
                         if (url.endsWith(".apk")) {
-                            update(activity, url);
+                            found = new JSONObject().put("version", latest).put("url", url).toString();
+                            if (activity instanceof MainActivity) ((MainActivity) activity).offerUpdate(found);
                             return;
                         }
                     }
                 } catch (Exception ignored) {
                     // offline or no release yet: try again next start
+                } finally {
+                    looking = false;
                 }
             }
         }).start();
+    }
+
+    /** The user picked the direct install: download the newer release and hand it to the installer. */
+    static void install(final Activity activity) {
+        String known = found;
+        if (known == null) {
+            Toast.makeText(activity, MainActivity.text(activity, "مفيش تحديث متاح دلوقتي.", "No update available right now."), Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            update(activity, new JSONObject(known).getString("url"));
+        } catch (Exception e) {
+            Toast.makeText(activity, String.valueOf(e.getMessage()), Toast.LENGTH_LONG).show();
+        }
     }
 
     private static void update(final Activity activity, String url) {

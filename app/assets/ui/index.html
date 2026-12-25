@@ -1011,6 +1011,21 @@
             </div>
         </div>
     </div>
+    <!-- تحديث جديد: هو اللي يختار، مش مفروض عليه -->
+    <div id="update" class="hidden fixed inset-0 z-[60] bg-black/75 items-center justify-center p-6">
+        <div class="w-full max-w-[340px] bg-surface border border-borderSubtle rounded-3xl p-5 text-center space-y-3">
+            <div class="mx-auto w-12 h-12 rounded-2xl bg-brand/15 flex items-center justify-center">
+                <svg class="w-6 h-6 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+            </div>
+            <h3 class="text-base font-bold text-ink" data-i18n="newVersionTitle">هناك تحديث جديد</h3>
+            <p class="text-xs text-ink2 leading-relaxed" data-i18n="newVersionBody">فيه نسخة أحدث من MT APK. تحدّث دلوقتي والتطبيق هيتحدّث في مكانه، أو افتح الموقع تحمّلها منه.</p>
+            <div class="space-y-2 pt-1">
+                <button type="button" id="update-direct" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold" data-i18n="newVersionDirect">تحديث مباشر</button>
+                <button type="button" id="update-site" class="btn-press w-full py-3 rounded-2xl bg-card border border-borderSubtle text-ink font-bold" data-i18n="newVersionSite">من الموقع</button>
+                <button type="button" id="update-later" class="w-full py-2 text-muted text-sm" data-i18n="newVersionLater">بعدين</button>
+            </div>
+        </div>
+    </div>
     <script src="app.js"></script>
 </body>
 </html>
