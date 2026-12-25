@@ -19,6 +19,8 @@ const UPDATE_MESSAGE = 'هذا الإصدار من MT APK قديم. حدّث ا�
 export const AI_MODEL = '@cf/zai-org/glm-4.7-flash';
 export const AI_LIMITS = { free: 1, week: 2, month: 4, year: 6 };
 const AI_TOKENS = 9000;
+const AI_DESIGN_TOKENS = 900;
+const AI_DESIGN_DAY = 120;
 const AI_MAX_IDEA = 1500;
 const AI_MAX_CODE = 260000;
 const AI_REFUSAL = 'رفض:';
@@ -172,7 +174,18 @@ const AI_RULES = `أنت داخل تطبيق MT APK، ومهمتك الوحيد�
 - حافظ على كل الميزات اللي في الكود القديم إلا اللي المستخدم طلب تغييرها.
 - نفس القواعد: ملف واحد كامل، بدون أي حاجة من الإنترنت، من <!DOCTYPE html> لـ </html>.`;
 
-function aiMessages(mode, idea, answers, code) {
+const AI_DESIGN_RULES = `أنت مساعد تصميم داخل MT APK. مهمتك تصميم شكل التطبيق قبل بنائه، مش كتابة كود.
+
+ردّك JSON فقط، من غير أي شرح ومن غير علامات \`\`\`، بالشكل ده بالظبط:
+{"name":"اسم قصير للتطبيق","icon":"وصف الأيقونة في جملة","colours":["#RRGGBB","#RRGGBB"],"screens":["اسم الشاشة: اللي فيها","اسم الشاشة: اللي فيها"],"look":"جملتين عن الشكل والأسلوب"}
+
+القواعد:
+- عربي في النصوص، وأسماء الشاشات بالعربي.
+- لو المستخدم طلب تعديل، خد التصميم القديم وطبّق التعديل ورجّع JSON كامل.
+- التزم باللون والاسم والصلاحيات اللي المستخدم اختارها.
+- لو الطلب مش تطبيق أو لعبة، رجّع {"error":"${AI_REFUSAL}"}.`;
+
+function aiMessages(mode, idea, answers, code, design) {
   const said = Object.keys(answers || {})
     .filter((k) => answers[k] !== '' && answers[k] !== null && answers[k] !== undefined)
     .map((k) => `${k}: ${answers[k]}`).join('\n');
@@ -184,8 +197,29 @@ function aiMessages(mode, idea, answers, code) {
   }
   return [
     { role: 'system', content: AI_RULES },
-    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}` },
+    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}${design ? `\n\nالتصميم المعتمد:\n${design}` : ''}` },
   ];
+}
+
+function aiDesignMessages(idea, answers, design) {
+  const said = Object.keys(answers || {})
+    .filter((k) => answers[k] !== '' && answers[k] !== null && answers[k] !== undefined)
+    .map((k) => `${k}: ${answers[k]}`).join('\n');
+  return [
+    { role: 'system', content: AI_DESIGN_RULES },
+    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}${design ? `\n\nالتصميم الحالي:\n${design}` : ''}` },
+  ];
+}
+
+/** Design rounds do not touch the plan's builds, so he can keep changing his mind; the day is capped. */
+async function aiDesignCap(env, me) {
+  if (me.admin) return { ok: true };
+  const day = new Date().toISOString().slice(0, 10);
+  await env.DB.prepare('INSERT OR IGNORE INTO ai_design (username, day, calls) VALUES (?1, ?2, 0)')
+    .bind(me.username, day).run();
+  const took = await env.DB.prepare('UPDATE ai_design SET calls = calls + 1 WHERE username = ?1 AND day = ?2 AND calls < ?3')
+    .bind(me.username, day, AI_DESIGN_DAY).run();
+  return { ok: took.meta.changes === 1 };
 }
 
 /**
@@ -230,11 +264,24 @@ function aiStream(stream, onEnd) {
 async function aiGenerate(request, env, me) {
   const body = await request.json().catch(() => ({}));
   const idea = String(body.idea || '').trim().slice(0, AI_MAX_IDEA);
-  const mode = body.mode === 'update' ? 'update' : 'build';
+  const mode = body.mode === 'update' ? 'update' : body.mode === 'design' ? 'design' : 'build';
   const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
   const code = typeof body.code === 'string' ? body.code.slice(0, AI_MAX_CODE) : '';
+  const design = typeof body.design === 'string' ? body.design.slice(0, AI_MAX_CODE) : '';
   if (!idea) return json({ error: 'bad_request' }, 400);
   if (mode === 'update' && !code) return json({ error: 'bad_request' }, 400);
+
+  if (mode === 'design') {
+    const cap = await aiDesignCap(env, me);
+    if (!cap.ok) return json({ error: 'ai_design_cap', message: 'عدّيت حد التعديلات النهاردة. كمّل بكرة أو ابني على التصميم اللي عندك.' }, 429);
+    let answer;
+    try {
+      answer = await env.AI.run(AI_MODEL, { messages: aiDesignMessages(idea, answers, design), max_tokens: AI_DESIGN_TOKENS, stream: false });
+    } catch (e) {
+      return json({ error: 'ai_failed', message: 'المساعد مش قادر يشتغل دلوقتي. جرّب تاني بعد شوية.' }, 502);
+    }
+    return json({ design: String((answer && answer.response) || '').trim() });
+  }
 
   const claim = await aiClaim(env, me, mode);
   if (!claim.ok) {
@@ -247,7 +294,7 @@ async function aiGenerate(request, env, me) {
 
   let stream;
   try {
-    stream = await env.AI.run(AI_MODEL, { messages: aiMessages(mode, idea, answers, code), max_tokens: AI_TOKENS, stream: true });
+    stream = await env.AI.run(AI_MODEL, { messages: aiMessages(mode, idea, answers, code, design), max_tokens: AI_TOKENS, stream: true });
   } catch (e) {
     await aiGiveBack(env, me, mode);
     return json({ error: 'ai_failed', message: 'المساعد مش قادر يشتغل دلوقتي. جرّب تاني بعد شوية.' }, 502);
