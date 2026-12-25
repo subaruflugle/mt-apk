@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
         applyTheme(prefs().getString("theme", "dark"));
 
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true); // the guide remembers it was seen
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -204,6 +205,7 @@ public class MainActivity extends Activity {
                     .put("secret", secret)
                     .put("ads", hasAsset("template-ads.apk"))
                     .put("lang", prefs().getString("lang", defaultLanguage()))
+                    .put("deviceLang", Locale.getDefault().getLanguage())
                     .put("theme", prefs().getString("theme", "dark"))
                     .put("version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName)
                     .put("user", user())

@@ -37,6 +37,7 @@ var T = {
     login: 'تسجيل الدخول', signin: 'دخول', signup: 'إنشاء حساب جديد', register: 'إنشاء الحساب', haveAccount: 'عندي حساب',
     username: 'اسم المستخدم', password: 'كلمة المرور', account: 'الحساب', users: 'المستخدمون', logout: 'تسجيل الخروج',
     search: 'بحث بالاسم أو الهاتف أو الجهاز', devices: 'أجهزة بدون حساب', lastSeen: 'آخر ظهور', notRegistered: 'لم يسجل حساب', noDevices: 'لا توجد أجهزة بدون حساب',
+    guide: 'دليل الاستخدام', guideSkip: 'تخطي', guideNext: 'التالي', guideDone: 'تم',
     oldPass: 'كلمة المرور الحالية', newPass: 'كلمة المرور الجديدة', changePass: 'تغيير كلمة المرور', passChanged: 'تم تغيير كلمة المرور',
     allowSignup: 'السماح بإنشاء حسابات جديدة', addUser: 'إضافة مستخدم', add: 'إضافة', added: 'تمت الإضافة',
     block: 'إيقاف', unblock: 'تفعيل', blocked: 'موقوف', adminTag: 'أدمن',
@@ -94,6 +95,7 @@ var T = {
     login: 'Sign in', signin: 'Sign in', signup: 'Create a new account', register: 'Create account', haveAccount: 'I have an account',
     username: 'Username', password: 'Password', account: 'Account', users: 'Users', logout: 'Sign out',
     search: 'Search by name, phone or device', devices: 'Devices without an account', lastSeen: 'Last seen', notRegistered: 'No account yet', noDevices: 'No devices without an account',
+    guide: 'How to use the app', guideSkip: 'Skip', guideNext: 'Next', guideDone: 'Done',
     oldPass: 'Current password', newPass: 'New password', changePass: 'Change password', passChanged: 'Password changed',
     allowSignup: 'Allow new sign-ups', addUser: 'Add user', add: 'Add', added: 'Added',
     block: 'Block', unblock: 'Unblock', blocked: 'Blocked', adminTag: 'Admin',
@@ -355,6 +357,7 @@ $('login-form').addEventListener('submit', function (e) {
       navigateTo('screen-home');
       bridge.sync();
       loadBilling();
+      if (guideOn || guideWaiting) setTimeout(function () { guideStart('home'); }, 500);
     });
 });
 $('logout').addEventListener('click', function () { api('POST', '/auth/logout', {}, function () {}); signOut(); });
@@ -843,6 +846,188 @@ $('do-install').addEventListener('click', function () { bridge.install(); });
 $('do-save').addEventListener('click', function () { bridge.save(); });
 $('do-close').addEventListener('click', closeDialog);
 
+// ---------- guide: a robot that explains the app, once ----------
+// Fixed text, no network. The first step runs before the account exists; the rest after it.
+var GUIDE = {
+  ar: [
+    { screen: 'screen-login', sel: '#login-switch',
+      text: 'أهلاً بيك! أنا مساعد MT APK. أول خطوة: اضغط «إنشاء حساب جديد» واعمل حساب — من غيره التطبيق مش هيشتغل.' },
+    { screen: 'screen-home', sel: '[data-go="screen-web"]',
+      text: 'من هنا تبدأ أول مشروع: «تحويل موقع إلى تطبيق». اكتب اسم التطبيق، وحط رابط الموقع، واختار الأيقونة.' },
+    { screen: 'screen-home', sel: '[data-go="screen-html"]',
+      text: 'ولو عندك ملف HTML جاهز، اعمله تطبيق من هنا: «تحويل HTML إلى تطبيق».' },
+    { screen: 'screen-home', sel: '[data-go="screen-web"]',
+      text: 'بعد ما تكمّل البيانات اضغط «تجميع» — التطبيق بيتبني على الموبايل نفسه.' },
+    { screen: 'screen-home', sel: '[data-go="screen-projects"]',
+      text: 'لما البناء يخلص: «تثبيت» يثبّت التطبيق على طول، و«حفظ» يحفظه ملف APK. وكل تطبيقاتك محفوظة هنا في «المشاريع».' },
+    { screen: 'screen-home', sel: '#home-gem',
+      text: 'الاشتراك من هنا: باقات أسبوعية وشهرية وسنوية. الحساب المجاني بيعمل 5 تطبيقات من غير تحديثات.' }
+  ],
+  en: [
+    { screen: 'screen-login', sel: '#login-switch',
+      text: 'Hi! I am the MT APK helper. First step: tap "Create a new account" and sign up. The app does not work without an account.' },
+    { screen: 'screen-home', sel: '[data-go="screen-web"]',
+      text: 'Start your first app here: "Website to app". Type the app name, paste the website link and pick an icon.' },
+    { screen: 'screen-home', sel: '[data-go="screen-html"]',
+      text: 'If you already have an HTML file, make it an app from here: "HTML to app".' },
+    { screen: 'screen-home', sel: '[data-go="screen-web"]',
+      text: 'When the form is filled in, press "Build" — the app is built on the phone itself.' },
+    { screen: 'screen-home', sel: '[data-go="screen-projects"]',
+      text: 'When the build finishes, "Install" puts the app on the phone and "Save" keeps it as an APK file. All your apps are kept here in "Projects".' },
+    { screen: 'screen-home', sel: '#home-gem',
+      text: 'Subscriptions live here: weekly, monthly and yearly. A free account makes 5 apps with no updates.' }
+  ]
+};
+var guideAll = [], guideSteps = [], guideIndex = 0, guideOffset = 0;
+var guideOn = false, guideWaiting = false, guideTyping = null, guideTicker = null, guideIdle = null;
+
+/** The phone's language when the app supports it, otherwise the app's own language. */
+function guideLang() {
+  var device = String((boot && boot.deviceLang) || '');
+  return device === 'ar' || device === 'en' ? device : lang;
+}
+function guideSeen() {
+  try { return localStorage.getItem('guide') === 'done'; } catch (e) { return false; }
+}
+function guideMark() {
+  try { localStorage.setItem('guide', 'done'); } catch (e) { /* no storage: it shows again next time */ }
+}
+
+/** phase: 'login' (the account step) or 'home' (everything after it). */
+function guideStart(phase) {
+  guideAll = GUIDE[guideLang()] || GUIDE.ar;
+  guideSteps = guideAll.filter(function (s) { return phase === 'login' ? s.screen === 'screen-login' : s.screen !== 'screen-login'; });
+  if (!guideSteps.length) return;
+  guideOffset = phase === 'login' ? 0 : guideAll.length - guideSteps.length;
+  guideIndex = 0;
+  guideOn = true;
+  guideWaiting = false;
+  // the frame follows the button while the screen settles (fonts, scrolling); it stops with the guide
+  clearInterval(guideTicker);
+  guideTicker = setInterval(guidePlace, 300);
+  $('guide').classList.add('on');
+  $('guide-skip').textContent = t('guideSkip');
+  guideShow();
+}
+
+function guideShow() {
+  var step = guideSteps[guideIndex];
+  if (!step) return guideEnd();
+  if (step.screen && !$(step.screen).classList.contains('active')) navigateTo(step.screen);
+  var el = document.querySelector(step.sel);
+  if (!el) { guideIndex++; return guideShow(); }
+  $('guide-count').textContent = (guideOffset + guideIndex + 1) + ' / ' + guideAll.length;
+  var last = guideIndex === guideSteps.length - 1;
+  // the account step hands over to the app itself: after it the guide waits for the sign-up
+  $('guide-next').textContent = !last ? t('guideNext') : (step.screen === 'screen-login' ? t('guideNext') : t('guideDone'));
+  try { el.scrollIntoView({ block: 'center' }); } catch (e) { el.scrollIntoView(); }
+  setTimeout(guidePlace, 60);
+  setTimeout(guidePlace, 400);
+  setTimeout(guidePlace, 900);
+  guideAwake();
+  guideType(step.text);
+}
+
+/** The robot smiles again on any action, and gives up after 15 seconds of nothing. */
+function guideAwake() {
+  $('guide-bot').classList.remove('cry');
+  clearTimeout(guideIdle);
+  guideIdle = setTimeout(function () { if (guideOn) $('guide-bot').classList.add('cry'); }, 15000);
+}
+
+/** The robot talks: its line types itself out, one letter at a time. */
+function guideType(text) {
+  clearTimeout(guideTyping);
+  var box = $('guide-text');
+  box.textContent = '';
+  var i = 0;
+  function letter() {
+    if (!guideOn) return;
+    box.textContent = text.slice(0, ++i);
+    if (i < text.length) guideTyping = setTimeout(letter, 18);
+  }
+  letter();
+}
+
+/** Puts the frame on the thing it talks about, the bubble on the other half, and the robot beside it. */
+function guidePlace() {
+  if (!guideOn) return;
+  var step = guideSteps[guideIndex];
+  var el = step && document.querySelector(step.sel);
+  if (!el) return;
+  var r = el.getBoundingClientRect();
+  var spot = $('guide-spot'), card = $('guide-card');
+  var left = Math.max(4, r.left - 6);
+  var right = Math.min(window.innerWidth - 4, r.left + r.width + 6);
+  var top = Math.max(4, r.top - 6);
+  var bottom = Math.min(window.innerHeight - 4, r.top + r.height + 6);
+  spot.style.left = left + 'px';
+  spot.style.top = top + 'px';
+  spot.style.width = Math.max(40, right - left) + 'px';
+  spot.style.height = Math.max(24, bottom - top) + 'px';
+  if (r.top < window.innerHeight / 2) { card.style.top = 'auto'; card.style.bottom = '14px'; }
+  else { card.style.bottom = 'auto'; card.style.top = '14px'; }
+  guidePlaceBot(left, top, right, bottom);
+}
+
+/** The robot stands just above the frame (below it when there is no room), and walks there. */
+function guidePlaceBot(left, top, right, bottom) {
+  var bot = $('guide-bot'), size = 56, gap = 6;
+  var x = (left + right) / 2 - size / 2;
+  var y = top - size - gap;
+  if (y < 8) y = bottom + gap;
+  x = Math.max(8, Math.min(window.innerWidth - size - 8, x));
+  y = Math.max(8, Math.min(window.innerHeight - size - 8, y));
+  bot.style.left = x + 'px';
+  bot.style.top = y + 'px';
+}
+
+function guideNext() {
+  guideIndex++;
+  if (guideIndex < guideSteps.length) return guideShow();
+  if (guideSteps[0].screen === 'screen-login') return guideWait(); // the rest comes after signing up
+  guideEnd();
+}
+
+/** Closes the bubble after the account step but keeps the guide going for after the sign-up. */
+function guideWait() {
+  guideOn = false;
+  guideWaiting = true;
+  clearTimeout(guideTyping);
+  clearTimeout(guideIdle);
+  clearInterval(guideTicker);
+  $('guide').classList.remove('on');
+}
+
+/** Skip and the last step do the same thing: close it for good. */
+function guideEnd() {
+  guideOn = false;
+  guideWaiting = false;
+  clearTimeout(guideTyping);
+  clearTimeout(guideIdle);
+  clearInterval(guideTicker);
+  $('guide').classList.remove('on');
+  $('guide-bot').classList.remove('cry');
+  guideMark();
+}
+
+// any touch or click on the guide (the frame, the bubble, the buttons) brings the smile back
+['mousedown', 'touchstart', 'click'].forEach(function (ev) {
+  $('guide').addEventListener(ev, function () { if (guideOn) guideAwake(); });
+});
+$('guide-text').addEventListener('click', function () {
+  if (!guideOn || !guideSteps[guideIndex]) return;
+  clearTimeout(guideTyping);
+  $('guide-text').textContent = guideSteps[guideIndex].text;
+});
+$('guide-skip').addEventListener('click', guideEnd);
+$('guide-next').addEventListener('click', guideNext);
+$('open-guide').addEventListener('click', function () { guideStart('home'); });
+window.addEventListener('resize', guidePlace);
+window.addEventListener('load', guidePlace);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (guideOn) guidePlace(); });
+document.addEventListener('scroll', function () { if (guideOn) guidePlace(); }, true);
+
 if (bridge) {
   var info = boot;
   lang = info.lang; theme = info.theme;
@@ -850,6 +1035,8 @@ if (bridge) {
   user = info.user;
 }
 applySettings();
+// the guide is for a new user only: no account yet, and never seen before
+if (!user && !guideSeen()) setTimeout(function () { guideStart('login'); }, 2400);
 if (!user) navigateTo('screen-login');
 else {
   navigateTo('screen-home');

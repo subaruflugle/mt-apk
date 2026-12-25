@@ -820,6 +820,9 @@
                     <p class="text-xs font-bold text-brand" data-i18n="theme">ثيم التطبيق</p>
                     <div class="flex gap-2 bg-card p-1.5 rounded-2xl border border-borderSubtle"><button type="button" data-set="theme" data-value="light" data-i18n="light" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أبيض</button><button type="button" data-set="theme" data-value="dark" data-i18n="dark" class="seg btn-press flex-1 py-3 rounded-xl text-sm font-bold">أسود</button></div>
                 </div>
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4">
+                    <button type="button" id="open-guide" class="btn-press w-full py-3 rounded-2xl bg-card border border-borderSubtle text-sm font-bold text-ink" data-i18n="guide">دليل الاستخدام</button>
+                </div>
             </div>
         </div>
         </section>
@@ -854,6 +857,35 @@
             </div>
         </div>
     </div>
+    <!-- دليل الاستخدام: روبوت بيشرح التطبيق خطوة بخطوة -->
+    <div id="guide">
+        <div id="guide-dim"></div>
+        <div id="guide-spot"></div>
+        <svg id="guide-bot" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="8" y="15" width="48" height="41" rx="14" fill="rgb(24,26,32)" stroke="#E11D48" stroke-width="2.5"/>
+            <line x1="32" y1="6" x2="32" y2="15" stroke="#E11D48" stroke-width="2.5"/>
+            <circle cx="32" cy="5" r="3.5" fill="#E11D48"/>
+            <circle cx="23" cy="33" r="4.5" fill="#E11D48"/>
+            <circle cx="41" cy="33" r="4.5" fill="#E11D48"/>
+            <path class="mouth-happy" d="M23 44 Q32 51 41 44" stroke="#E11D48" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path class="mouth-sad" d="M23 50 Q32 43 41 50" stroke="#E11D48" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <g class="tears">
+                <path d="M19.5 39 q-3.5 6.5 0 9.5 q3.5 -3 0 -9.5z" fill="#E11D48"/>
+                <path d="M44.5 39 q-3.5 6.5 0 9.5 q3.5 -3 0 -9.5z" fill="#E11D48"/>
+            </g>
+        </svg>
+        <div id="guide-card">
+            <p id="guide-text"></p>
+            <div id="guide-foot">
+                <span id="guide-count"></span>
+                <span class="guide-buttons">
+                    <button type="button" id="guide-skip">تخطي</button>
+                    <button type="button" id="guide-next">التالي</button>
+                </span>
+            </div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 </body>
 </html>
