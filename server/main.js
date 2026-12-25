@@ -87,10 +87,13 @@ async function install(request, env) {
   const version = Number(body.version) || 0;
   const name = typeof body.versionName === 'string' ? body.versionName.slice(0, 20) : null;
   const model = typeof body.model === 'string' ? body.model.slice(0, 60) : null;
+  // a phone that is signed in is not "without an account"
+  const me = request.headers.get('authorization') ? await whoami(request, env) : null;
   await env.DB.prepare(
-    'INSERT INTO installs (device, first, last, version, version_name, model) VALUES (?1, ?2, ?2, ?3, ?4, ?5) ' +
-    'ON CONFLICT(device) DO UPDATE SET last = ?2, version = ?3, version_name = ?4, model = COALESCE(?5, model)')
-    .bind(device, now, version, name, model).run();
+    'INSERT INTO installs (device, first, last, version, version_name, model, username) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6) ' +
+    'ON CONFLICT(device) DO UPDATE SET last = ?2, version = ?3, version_name = ?4, model = COALESCE(?5, model), ' +
+    'username = COALESCE(?6, username)')
+    .bind(device, now, version, name, model, me ? me.username : null).run();
   return json({ ok: true });
 }
 
@@ -171,8 +174,8 @@ export default {
       // phones that started the app without an account, so the admin sees everyone
       const linked = new Set(results.map((r) => r.device).filter(Boolean));
       const { results: installs } = await env.DB.prepare(
-        'SELECT device, first, last, version, version_name, model FROM installs ORDER BY last DESC LIMIT 500').all();
-      data.installs = installs.filter((i) => !linked.has(i.device)).map((i) => ({
+        'SELECT device, first, last, version, version_name, model, username FROM installs ORDER BY last DESC LIMIT 500').all();
+      data.installs = installs.filter((i) => !i.username && !linked.has(i.device)).map((i) => ({
         device: i.device.slice(0, 12), first: i.first, last: i.last,
         version: i.version, versionName: i.version_name, model: i.model,
       }));

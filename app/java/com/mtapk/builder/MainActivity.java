@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
                             .put("version", Server.versionCode)
                             .put("versionName", Server.versionName)
                             .put("model", Build.MANUFACTURER + " " + Build.MODEL);
-                    Server.Response r = Server.send("POST", Server.BASE + "/install", "", body.toString().getBytes("UTF-8"),
+                    Server.Response r = Server.send("POST", Server.BASE + "/install", Account.token(MainActivity.this), body.toString().getBytes("UTF-8"),
                             "content-type", "application/json");
                     if (r.status == 426) needsUpdate();
                 } catch (Exception ignored) {
