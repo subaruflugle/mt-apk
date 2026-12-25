@@ -919,7 +919,13 @@ var AI_TEXT = {
     ready: 'خلص. التطبيق جاهز للتثبيت.',
     refused: 'المساعد بيبني تطبيقات وألعاب بس.',
     offline: 'النت فصل. جرّب تاني.',
-    icon: 'الأيقونة', look: 'الشكل', screens: 'الشاشات', colours: 'الألوان'
+    icon: 'الأيقونة', look: 'الشكل', screens: 'الشاشات', colours: 'الألوان',
+    prevHint: 'اسحب عشان تشوف الشاشات، ودوس على الشاشة عشان تغيّرها.',
+    screenAsk: 'شاشة «{s}». تحب تغيّر إيه فيها؟',
+    photoIn: 'وصلت الصورة. هحطها في التطبيق.',
+    photoIcon: 'خليها أيقونة التطبيق',
+    photoIconOn: 'تمام، الصورة بقت أيقونة التطبيق.',
+    photoBad: 'مش قادر أقرا الصورة دي. جرّب صورة تانية.'
   },
   en: {
     hi: 'Welcome! I am the MT APK assistant. What are we making today?',
@@ -948,11 +954,18 @@ var AI_TEXT = {
     ready: 'Done. The app is ready to install.',
     refused: 'The assistant builds apps and games only.',
     offline: 'No connection. Try again.',
-    icon: 'Icon', look: 'Look', screens: 'Screens', colours: 'Colours'
+    icon: 'Icon', look: 'Look', screens: 'Screens', colours: 'Colours',
+    prevHint: 'Swipe to see the screens, tap a screen to change it.',
+    screenAsk: 'Screen "{s}". What should change in it?',
+    photoIn: 'Got the photo. I will put it in the app.',
+    photoIcon: 'Use it as the app icon',
+    photoIconOn: 'Done, the photo is the app icon now.',
+    photoBad: 'I could not read that photo. Try another one.'
   }
 };
 var AI_EXPECT = 18000; // characters a finished app usually runs to, for the percentage
 var ai = null;
+var aiPrevGo = null; // shows another screen of the preview
 
 function aiWord(key) { return (AI_TEXT[lang] && AI_TEXT[lang][key]) || AI_TEXT.ar[key] || key; }
 function aiIdeas(kind) {
@@ -966,7 +979,8 @@ function aiReset() {
   ai = {
     mode: 'build', project: null, perms: ['إنترنت'], colour: '', splash: '', auto: '', ads: '',
     size: { w: '', h: '' }, name: '', pkg: '', idea: '', answers: {}, busy: false, step: 'hi',
-    design: '', designData: null, pending: '', pct: 0, mood: 'idle', finish: null, typing: null
+    design: '', designHtml: '', designData: null, focusScreen: '', prev: null, frame: null,
+    photo: '', photoIcon: false, pending: '', pct: 0, mood: 'idle', finish: null, typing: null
   };
 }
 
@@ -1086,6 +1100,12 @@ function aiSubmit(text) {
   if (!said) return;
   aiHear(said);
   var step = ai.step;
+  if (ai.photo && said === aiWord('photoIcon')) {
+    ai.photoIcon = true;
+    showToast(aiWord('photoIconOn'));
+    if (step === 'design') aiSay(aiWord('design'), aiIdeas('changes').concat([aiWord('build')]), 'point');
+    return;
+  }
   if (step === 'hi') {
     if (said === aiWord('updateApp')) { ai.mode = 'update'; ai.step = 'project'; return aiAsk(); }
     ai.mode = 'build';
@@ -1209,14 +1229,15 @@ function aiAnswers() {
 /** Asks the server for the look, so he can see it and change it before anything is built. */
 function aiDesign(note) {
   if (ai.busy) return;
-  var idea = ai.idea + (note ? ('\nتعديل مطلوب: ' + note) : '');
+  var asked = note ? ((ai.focusScreen ? ('في الشاشة «' + ai.focusScreen + '»: ') : '') + note) : '';
+  var idea = ai.idea + (asked ? ('\nتعديل مطلوب: ' + asked) : '');
   ai.answers = aiAnswers();
   ai.busy = true;
   ai.pending = 'design';
   ai.step = 'design';
   var row = aiSay(aiWord('designing'), [], 'think');
   ai.run = aiProgressRow();
-  bridge.ai(JSON.stringify({ idea: idea, mode: 'design', answers: ai.answers, design: ai.design }));
+  bridge.ai(JSON.stringify({ idea: idea, mode: 'design', answers: ai.answers, design: ai.designHtml }));
 }
 
 /** A line that fills up while the answer streams in. */
@@ -1274,43 +1295,157 @@ function onAiDone(status, text) {
   aiBuildApp(html);
 }
 
-/** The design comes back as JSON; if the model wandered, the raw text is still shown. */
+/** The design round writes the whole app: it goes into a phone frame, one screen at a time. */
 function aiShowDesign(text) {
-  var raw = String(text || '').trim().replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
-  var data = null;
-  try { data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { data = null; }
-  if (data && data.error) { aiSay(aiWord('refused'), [], 'tease'); return; }
-  ai.designData = data;
-  ai.design = raw;
+  var html = aiClean(text);
+  if (!html) { aiSay(aiWord('refused'), [], 'tease'); return; }
+  ai.designHtml = html;
+  ai.design = '';
+  ai.focusScreen = '';
   aiSay(aiWord('design'), aiIdeas('changes').concat([aiWord('build')]), 'point');
-  var card = element('div', 'ai-design');
-  var head = element('div', 'ai-design-head');
-  var colour = '#E11D48';
-  AI_COLORS.forEach(function (c) { if (c.id === ai.colour) colour = c.css; });
-  if (data && data.colours && data.colours[0] && /^#[0-9a-f]{6}$/i.test(data.colours[0])) colour = data.colours[0];
-  var icon = element('img', 'ai-design-icon');
-  icon.src = aiIcon(colour, (data && data.name ? data.name : (ai.name || '؟')).charAt(0));
-  icon.alt = '';
-  head.appendChild(icon);
-  var titles = element('div', 'min-w-0');
-  titles.appendChild(element('p', 'text-sm font-bold text-ink truncate', (data && data.name) || ai.name || t('aiDefaultName')));
-  titles.appendChild(element('p', 'text-[11px] text-muted', (data && data.icon) || ''));
-  head.appendChild(titles);
-  card.appendChild(head);
-  if (data && data.screens && data.screens.length) {
-    var list = element('div', 'ai-design-screens');
-    data.screens.slice(0, 6).forEach(function (s) {
-      var line = element('div', 'ai-design-screen');
-      line.appendChild(element('span', 'ai-design-dot'));
-      line.appendChild(element('span', 'text-[11px] text-ink2', s));
-      list.appendChild(line);
-    });
-    card.appendChild(list);
-  }
-  if (data && data.look) card.appendChild(element('p', 'text-[11px] text-muted leading-relaxed', data.look));
-  if (!data) card.appendChild(element('p', 'text-[11px] text-muted leading-relaxed', raw.slice(0, 400)));
-  $('ai-chat').appendChild(card);
+  aiPreview(html);
+}
+
+/** The app page, with the pager added: it shows one screen and answers the frame's messages. */
+function aiPreviewDoc(html, index) {
+  var start = Math.max(0, index || 0);
+  var script = '<scr' + 'ipt>(function(){' +
+    'var list=[].slice.call(document.querySelectorAll(".screen,[data-title]"));' +
+    'if(!list.length)list=[document.body];' +
+    'var names=list.map(function(s){return s.getAttribute("data-title")||"";});' +
+    'function show(i){list.forEach(function(s,j){s.style.display=(j===i)?"":"none";});}' +
+    'show(' + start + ');' +
+
+    'try{parent.postMessage({mtTitles:names},"*");}catch(err){}' +
+    '})();</scr' + 'ipt>';
+  var out = String(html);
+  var at = out.toLowerCase().lastIndexOf('</body>');
+  out = at < 0 ? out + script : out.slice(0, at) + script + out.slice(at);
+  var style = '<style>html,body{margin:0;padding:0;overflow:hidden;height:100%}' +
+    '*{pointer-events:none!important;-webkit-user-select:none;user-select:none}' +
+    '.screen{box-sizing:border-box}</style>';
+  var head = out.toLowerCase().indexOf('<head>');
+  if (head >= 0) out = out.slice(0, head + 6) + style + out.slice(head + 6);
+  else out = style + out;
+  return aiWithPhoto(out);
+}
+
+/** The app in a phone frame: swipe through the screens, tap one to change it. */
+function aiPreview(html) {
+  if (ai.prev && ai.prev.parentNode) ai.prev.parentNode.removeChild(ai.prev);
+  var wrap = element('div', 'ai-prev');
+  var head = element('div', 'ai-prev-head');
+  head.appendChild(element('span', 'ai-prev-name', (ai.name || '').trim() || t('aiDefaultName')));
+  var count = element('span', 'ai-prev-count', '');
+  head.appendChild(count);
+  wrap.appendChild(head);
+
+  var phone = element('div', 'ai-prev-phone');
+  var inner = element('div', 'ai-prev-inner');
+  var frame = document.createElement('iframe');
+  frame.className = 'ai-prev-frame';
+  frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals');
+  frame.setAttribute('scrolling', 'no');
+  frame.setAttribute('title', 'preview');
+  aiLoad(frame, html);
+  inner.appendChild(frame);
+  phone.appendChild(inner);
+  var touch = element('div', 'ai-prev-touch');
+  phone.appendChild(touch);
+  wrap.appendChild(phone);
+
+  var dots = element('div', 'ai-prev-dots');
+  wrap.appendChild(dots);
+  wrap.appendChild(element('p', 'ai-prev-hint', aiWord('prevHint')));
+  $('ai-chat').appendChild(wrap);
+  ai.prev = wrap;
+  ai.frame = frame;
+  ai.prevIndex = 0;
+  ai.titles = [];
   aiScroll();
+
+  var go = function (i) {
+    var n = Math.max(1, ai.titles.length || 1);
+    var next = ((i % n) + n) % n;
+    if (next === ai.prevIndex && ai.doc) return;
+    ai.prevIndex = next;
+    aiPrevDots();
+    aiLoad(frame, ai.designHtml, next);
+  };
+  aiPrevGo = go;
+
+  var startX = 0, startY = 0, down = false;
+  var begin = function (x, y) { startX = x; startY = y; down = true; };
+  var end = function (x, y) {
+    if (!down) return;
+    down = false;
+    var dx = x - startX, dy = y - startY;
+    if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) { go(ai.prevIndex + (dx < 0 ? 1 : -1)); return; }
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) aiPrevTap();
+  };
+  touch.addEventListener('touchstart', function (e) { var t = e.touches[0]; begin(t.clientX, t.clientY); }, { passive: true });
+  touch.addEventListener('touchend', function (e) { var t = e.changedTouches[0]; end(t.clientX, t.clientY); }, { passive: true });
+  touch.addEventListener('mousedown', function (e) { begin(e.clientX, e.clientY); });
+  touch.addEventListener('mouseup', function (e) { end(e.clientX, e.clientY); });
+}
+
+/** The frame says how many screens it found and what they are called. */
+/** The app goes into the frame in its address, so it is on screen the moment the frame opens. */
+function aiLoad(frame, html, index) {
+  ai.doc = aiPreviewDoc(html, index);
+  frame.src = 'preview.html?' + (++previewRuns) + '#doc=' + encodeURIComponent(ai.doc);
+}
+
+window.addEventListener('message', function (e) {
+  if (!ai || !ai.frame) return;
+  var d = e.data || {};
+  if (!d.mtTitles) return;
+  ai.titles = d.mtTitles.filter(function (x) { return x; });
+  if (!ai.titles.length) ai.titles = ['1'];
+  aiPrevDots();
+});
+
+function aiPrevDots() {
+  if (!ai || !ai.prev) return;
+  var dots = ai.prev.querySelector('.ai-prev-dots');
+  var count = ai.prev.querySelector('.ai-prev-count');
+  if (!dots) return;
+  dots.textContent = '';
+  var total = Math.max(1, (ai.titles || []).length);
+  for (var i = 0; i < total; i++) {
+    (function (i) {
+      var d = element('button', 'ai-prev-dot' + (i === ai.prevIndex ? ' on' : ''));
+      d.type = 'button';
+      d.setAttribute('aria-label', (ai.titles && ai.titles[i]) || String(i + 1));
+      d.addEventListener('click', function () { if (aiPrevGo) aiPrevGo(i); });
+      dots.appendChild(d);
+    })(i);
+  }
+  if (count) count.textContent = (ai.prevIndex + 1) + '/' + total;
+}
+
+/** Tapping the screen asks what to change in that one. */
+function aiPrevTap() {
+  if (!ai) return;
+  var title = (ai.titles && ai.titles[ai.prevIndex]) || '';
+  ai.focusScreen = title;
+  var ask = aiWord('screenAsk').replace('{s}', title || aiWord('screens'));
+  aiSay(ask, aiIdeas('changes'), 'point');
+}
+
+/** The photo he attached goes into the app wherever the marker is; without one, its own icon does. */
+function aiWithPhoto(html) {
+  var out = String(html || '');
+  if (out.indexOf('__PHOTO__') < 0) return out;
+  var fill = (ai && ai.photo) ? ai.photo : aiIcon(aiAppColour(), ((ai && ai.name) || '').charAt(0) || '؟', 256);
+  return out.split('__PHOTO__').join(fill);
+}
+
+/** The colour he picked, or the app's own brand red. */
+function aiAppColour() {
+  var colour = '#E11D48';
+  if (ai) AI_COLORS.forEach(function (c) { if (c.id === ai.colour) colour = c.css; });
+  return colour;
 }
 
 /** Starts the build: the design he approved goes with the idea. */
@@ -1330,7 +1465,14 @@ function aiGo() {
   ai.pending = 'build';
   ai.run = aiProgressRow();
   ai.run.text.textContent = aiWord('building');
-  aiSetPct(0);
+  // The app he swiped through is the app he gets: it goes to the build as it is, and the plan is
+  // charged for it the same way.
+  if (ai.designHtml) {
+    payload.html = ai.designHtml;
+    aiSetPct(30);
+  } else {
+    aiSetPct(0);
+  }
   bridge.ai(JSON.stringify(payload));
 }
 
@@ -1372,8 +1514,8 @@ function aiNeededPerms(html) {
 }
 
 /** A square icon in the chosen colour with the app's first letter. */
-function aiIcon(colour, letter) {
-  var size = 512, c = document.createElement('canvas');
+function aiIcon(colour, letter, side) {
+  var size = side || 512, c = document.createElement('canvas');
   c.width = c.height = size;
   var g = c.getContext('2d');
   g.fillStyle = colour;
@@ -1392,6 +1534,7 @@ function aiIcon(colour, letter) {
 
 /** Hands the generated code to the normal build, so it lands in Projects like any other app. */
 function aiBuildApp(html) {
+  html = aiWithPhoto(html);
   aiNeededPerms(html);
   var update = ai.mode === 'update' && ai.project;
   var name = (ai.name || '').trim() || t('aiDefaultName');
@@ -1426,7 +1569,7 @@ function aiBuildApp(html) {
     setIconImage('html', img);
     setTimeout(aiBuildNow, 80);
   };
-  img.src = aiIcon(colour, name.charAt(0));
+  img.src = (ai.photoIcon && ai.photo) ? ai.photo : aiIcon(colour, name.charAt(0));
 }
 
 function aiBuildNow() {
@@ -1444,6 +1587,48 @@ function aiLang() {
   aiSay(aiWord(ai.step === 'idea' ? 'idea' : ai.step === 'design' ? 'design' : 'hi'),
     ai.step === 'design' ? aiIdeas('changes').concat([aiWord('build')]) : [aiWord('newApp'), aiWord('updateApp')]);
 }
+
+/** A photo from the phone: it goes into the app at the __PHOTO__ marker, or becomes its icon. */
+function aiPhotoBubble(src) {
+  var row = element('div', 'ai-msg mine');
+  var bubble = element('div', 'ai-bubble ai-shot');
+  var img = document.createElement('img');
+  img.src = src;
+  img.alt = '';
+  bubble.appendChild(img);
+  row.appendChild(bubble);
+  $('ai-chat').appendChild(row);
+  aiScroll();
+}
+
+function aiPhotoTake(dataUrl) {
+  var img = new Image();
+  img.onload = function () {
+    var max = 640;
+    var k = Math.min(1, max / Math.max(img.width, img.height));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * k));
+    c.height = Math.max(1, Math.round(img.height * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    ai.photo = c.toDataURL('image/jpeg', 0.85);
+    aiPhotoBubble(ai.photo);
+    if (ai.frame && ai.designHtml) aiLoad(ai.frame, ai.designHtml, ai.prevIndex); // the photo shows up at once
+    aiSay(aiWord('photoIn'), [aiWord('photoIcon')], 'happy');
+  };
+  img.onerror = function () { showToast(aiWord('photoBad')); };
+  img.src = dataUrl;
+}
+
+$('ai-photo').addEventListener('click', function () { $('ai-photo-file').click(); });
+$('ai-photo-file').addEventListener('change', function () {
+  var file = this.files && this.files[0];
+  this.value = '';
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () { aiPhotoTake(String(reader.result)); };
+  reader.onerror = function () { showToast(aiWord('photoBad')); };
+  reader.readAsDataURL(file);
+});
 
 $('ai-fab').addEventListener('click', aiOpen);
 $('ai-lang').addEventListener('click', aiLang);

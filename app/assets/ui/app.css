@@ -84,3 +84,23 @@
 .ai-input:focus{border-color:#E11D48}
 .ai-send{width:42px;height:42px;flex:0 0 42px;border-radius:14px;background:#E11D48;color:#fff;display:flex;align-items:center;justify-content:center}
 .ai-send:active{transform:scale(.96)}
+
+/* the app he is about to get, in a phone frame, before anything is built */
+.ai-prev{margin-inline-start:38px;max-width:78%;background:rgb(var(--surface));border:1px solid rgb(var(--border));border-radius:18px;padding:10px 12px 12px}
+.ai-prev-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ai-prev-name{font-size:12px;font-weight:700;color:rgb(var(--ink));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-prev-count{font-size:10px;color:rgb(var(--muted));flex:0 0 auto}
+.ai-prev-phone{position:relative;width:240px;height:404px;margin:0 auto;border-radius:26px;background:#0b0c10;border:5px solid #23252c;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.ai-prev-inner{position:absolute;inset:0;overflow:hidden}
+.ai-prev-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.ai-prev-touch{position:absolute;inset:0;z-index:3}
+.ai-prev-dots{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:9px;flex-wrap:wrap}
+.ai-prev-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);border:0;padding:0;transition:width .2s ease,background .2s ease}
+.ai-prev-dot.on{background:#E11D48;width:16px;border-radius:99px}
+.ai-prev-hint{font-size:10px;color:rgb(var(--muted));text-align:center;margin-top:6px;line-height:1.6}
+
+/* the photo he sends into the chat */
+.ai-photo{width:42px;height:42px;flex:0 0 42px;border-radius:14px;background:rgb(var(--card));border:1px solid rgb(var(--border));color:rgb(var(--ink2));display:flex;align-items:center;justify-content:center}
+.ai-photo:active{transform:scale(.96)}
+.ai-shot{padding:4px!important;overflow:hidden}
+.ai-shot img{display:block;width:132px;border-radius:14px}

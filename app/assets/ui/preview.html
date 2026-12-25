@@ -1,10 +1,19 @@
 <!doctype html>
 <meta charset="utf-8">
-<body style="margin:0;background:#fff">
+<body style="margin:0">
 <script>
 // The page being previewed is written into this sandboxed frame by the editor.
-addEventListener('message', function (e) {
-  if (typeof e.data === 'string') { document.open(); document.write(e.data); document.close(); }
-});
-parent.postMessage('ready', '*');
+// The assistant hands its app in the address instead (#doc=...), so it shows up straight away.
+var hash = location.hash || '';
+if (hash.indexOf('#doc=') === 0) {
+  var text = decodeURIComponent(hash.slice(5));
+  document.open();
+  document.write(text);
+  document.close();
+} else {
+  addEventListener('message', function (e) {
+    if (typeof e.data === 'string') { document.open(); document.write(e.data); document.close(); }
+  });
+  parent.postMessage('ready', '*');
+}
 </script>

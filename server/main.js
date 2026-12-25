@@ -19,8 +19,8 @@ const UPDATE_MESSAGE = 'هذا الإصدار من MT APK قديم. حدّث ا�
 export const AI_MODEL = '@cf/zai-org/glm-4.7-flash';
 export const AI_LIMITS = { free: 1, week: 2, month: 4, year: 6 };
 const AI_TOKENS = 9000;
-const AI_DESIGN_TOKENS = 900;
-const AI_DESIGN_DAY = 120;
+const AI_DESIGN_TOKENS = 9000;
+const AI_DESIGN_DAY = 60;
 const AI_MAX_IDEA = 1500;
 const AI_MAX_CODE = 260000;
 const AI_REFUSAL = 'رفض:';
@@ -174,16 +174,21 @@ const AI_RULES = `أنت داخل تطبيق MT APK، ومهمتك الوحيد�
 - حافظ على كل الميزات اللي في الكود القديم إلا اللي المستخدم طلب تغييرها.
 - نفس القواعد: ملف واحد كامل، بدون أي حاجة من الإنترنت، من <!DOCTYPE html> لـ </html>.`;
 
-const AI_DESIGN_RULES = `أنت مساعد تصميم داخل MT APK. مهمتك تصميم شكل التطبيق قبل بنائه، مش كتابة كود.
+const AI_DESIGN_RULES = `أنت داخل تطبيق MT APK، ومهمتك كتابة التطبيق كامل قبل ما المستخدم يوافق على بنائه، عشان يشوفه ويجرّبه الأول.
 
-ردّك JSON فقط، من غير أي شرح ومن غير علامات \`\`\`، بالشكل ده بالظبط:
-{"name":"اسم قصير للتطبيق","icon":"وصف الأيقونة في جملة","colours":["#RRGGBB","#RRGGBB"],"screens":["اسم الشاشة: اللي فيها","اسم الشاشة: اللي فيها"],"look":"جملتين عن الشكل والأسلوب"}
+لو الطلب مش تطبيق أو لعبة (سؤال عام، محادثة، نصيحة، كتابة، ترجمة، كود لغير تطبيق)، ارد بجملة واحدة تبدأ بـ «${AI_REFUSAL}» وتقول إنك بتبني تطبيقات وألعاب بس. متكتبش كود في الحالة دي.
 
-القواعد:
-- عربي في النصوص، وأسماء الشاشات بالعربي.
-- لو المستخدم طلب تعديل، خد التصميم القديم وطبّق التعديل ورجّع JSON كامل.
-- التزم باللون والاسم والصلاحيات اللي المستخدم اختارها.
-- لو الطلب مش تطبيق أو لعبة، رجّع {"error":"${AI_REFUSAL}"}.`;
+اكتب التطبيق كامل في ملف HTML واحد:
+- كل CSS و JavaScript جوّه الملف. ممنوع أي مكتبة أو خط أو صورة أو ملف من الإنترنت، وممنوع أي طلب شبكة.
+- عربي و RTL ومناسب للموبايل، ويشتغل من غير إنترنت.
+- نفّذ كل الميزات المطلوبة فعليًا وبشكل كامل، مش هيكل فاضي ولا أزرار من غير وظيفة.
+- استخدم اسم التطبيق واللون والصلاحيات والمقاس اللي المستخدم اختارها.
+- قسّم التطبيق شاشات: كل شاشة <section class="screen" data-title="اسم الشاشة">، ومفيش غير شاشة واحدة ظاهرة في أي وقت (الباقي display:none)، ودالة عامة mtScreen(i) بتظهر الشاشة رقم i. أول شاشة هي اللي تظهر في الأول، وأزرار التطبيق نفسها تبدّل الشاشات عن طريق mtScreen.
+- لو المستخدم رفع صورة هتلاقيها في الكود باسم __PHOTO__ جوه src، استخدمها كأيقونة أو صورة في الشاشة اللي تناسبها، وسيب العلامة __PHOTO__ زي ما هي متغيّرهاش.
+- لو شاشة البداية متحركة: ابدأ بمشهد افتتاحي متحرك قصير يختفي لوحده بعد ثانية أو اتنين.
+- اخرج ملف HTML واحد كامل فقط، من <!DOCTYPE html> لـ </html>، بدون أي شرح وبدون علامات \`\`\`.
+
+لو الطلب تعديل على تطبيق أو تصميم موجود: خد الكود اللي معاك، طبّق التعديل المطلوب، ورجّع الملف كامل بعد التعديل، وحافظ على كل الميزات اللي فيه إلا اللي المستخدم طلب تغييرها.`;
 
 function aiMessages(mode, idea, answers, code, design) {
   const said = Object.keys(answers || {})
@@ -201,13 +206,13 @@ function aiMessages(mode, idea, answers, code, design) {
   ];
 }
 
-function aiDesignMessages(idea, answers, design) {
+function aiDesignMessages(idea, answers, design, code) {
   const said = Object.keys(answers || {})
     .filter((k) => answers[k] !== '' && answers[k] !== null && answers[k] !== undefined)
     .map((k) => `${k}: ${answers[k]}`).join('\n');
   return [
     { role: 'system', content: AI_DESIGN_RULES },
-    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}${design ? `\n\nالتصميم الحالي:\n${design}` : ''}` },
+    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}${(code || design) ? `\n\nالكود الحالي:\n${code || design}` : ''}` },
   ];
 }
 
@@ -272,15 +277,19 @@ async function aiGenerate(request, env, me) {
   if (mode === 'update' && !code) return json({ error: 'bad_request' }, 400);
 
   if (mode === 'design') {
+    // The design round writes the whole app, so the user swipes through the real screens before
+    // paying a build for it. It does not touch the plan's builds; the day is capped instead.
     const cap = await aiDesignCap(env, me);
-    if (!cap.ok) return json({ error: 'ai_design_cap', message: 'عدّيت حد التعديلات النهاردة. كمّل بكرة أو ابني على التصميم اللي عندك.' }, 429);
-    let answer;
+    if (!cap.ok) return json({ error: 'ai_design_cap', message: 'عدّيت حد التعديلات النهاردة. كمّل بكرة أو ابني على اللي عندك.' }, 429);
+    let preview;
     try {
-      answer = await env.AI.run(AI_MODEL, { messages: aiDesignMessages(idea, answers, design), max_tokens: AI_DESIGN_TOKENS, stream: false });
+      preview = await env.AI.run(AI_MODEL, { messages: aiDesignMessages(idea, answers, design, code), max_tokens: AI_DESIGN_TOKENS, stream: true });
     } catch (e) {
       return json({ error: 'ai_failed', message: 'المساعد مش قادر يشتغل دلوقتي. جرّب تاني بعد شوية.' }, 502);
     }
-    return json({ design: String((answer && answer.response) || '').trim() });
+    return new Response(aiStream(preview), {
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-ai-mode': 'design' },
+    });
   }
 
   const claim = await aiClaim(env, me, mode);
@@ -290,6 +299,24 @@ async function aiGenerate(request, env, me) {
       ? 'تعديل التطبيقات للمشتركين بس. اشترك من صفحة الاشتراكات عشان تعدّل تطبيقاتك.'
       : `خلصت حصتك من المساعد هذا الأسبوع (${q.used} من ${q.limit}). الحصة بتتجدد ${new Date(q.resets).toISOString().slice(0, 10)}.`;
     return json({ error: claim.error, message, quota: q }, claim.error === 'ai_quota' ? 429 : 402);
+  }
+
+  // The app he already saw and approved: the build charges the plan for it and hands it straight back,
+  // so what he gets is exactly the screens he swiped through.
+  const approved = typeof body.html === 'string' ? body.html.slice(0, AI_MAX_CODE) : '';
+  if (approved.length > 200 && /<\/html>/i.test(approved)) {
+    const qa = claim.quota;
+    return new Response(approved, {
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-ai-plan': qa.plan,
+        'x-ai-limit': String(qa.limit === null ? '' : qa.limit),
+        'x-ai-used': String(qa.used),
+        'x-ai-resets': String(qa.resets),
+        'x-ai-mode': mode,
+      },
+    });
   }
 
   let stream;
