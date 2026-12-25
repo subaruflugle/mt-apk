@@ -225,56 +225,90 @@
                             </div>
                         </label>
 
-                        <!-- صلاحية: حالة الشبكة -->
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
-                            <span class="text-sm text-ink2 font-medium" data-i18n="pState">حالة الشبكة</span>
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pNotif">الإشعارات</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.ACCESS_NETWORK_STATE"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.POST_NOTIFICATIONS" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
 
-                        <!-- صلاحية: الكاميرا -->
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
-                            <span class="text-sm text-ink2 font-medium" data-i18n="pCam">الكاميرا</span>
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pCalls">المكالمات</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.CAMERA"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.CALL_PHONE,android.permission.READ_PHONE_STATE" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
 
-                        <!-- صلاحية: الميكروفون -->
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pStore">التخزين</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.READ_MEDIA_IMAGES,android.permission.READ_MEDIA_VIDEO,android.permission.READ_MEDIA_AUDIO,android.permission.READ_EXTERNAL_STORAGE,android.permission.WRITE_EXTERNAL_STORAGE" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
                             <span class="text-sm text-ink2 font-medium" data-i18n="pMic">الميكروفون</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.RECORD_AUDIO,android.permission.MODIFY_AUDIO_SETTINGS"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.RECORD_AUDIO,android.permission.MODIFY_AUDIO_SETTINGS" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
 
-                        <!-- صلاحية: الموقع الجغرافي -->
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
-                            <span class="text-sm text-ink2 font-medium" data-i18n="pLoc">الموقع الجغرافي</span>
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pCam">الكاميرا</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.ACCESS_FINE_LOCATION,android.permission.ACCESS_COARSE_LOCATION"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.CAMERA" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
 
-                        <!-- صلاحية: التخزين -->
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
-                            <span class="text-sm text-ink2 font-medium" data-i18n="pStore">التخزين (أندرويد 9 وأقدم)</span>
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pLoc">الموقع</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.WRITE_EXTERNAL_STORAGE"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.ACCESS_FINE_LOCATION,android.permission.ACCESS_COARSE_LOCATION" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
 
-                        <!-- صلاحية: الاهتزاز -->
-                        <label class="flex items-center justify-between pt-3 pb-1 cursor-pointer select-none">
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
                             <span class="text-sm text-ink2 font-medium" data-i18n="pVib">الاهتزاز</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.VIBRATE"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.VIBRATE" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pBt">البلوتوث</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.BLUETOOTH_CONNECT,android.permission.BLUETOOTH_SCAN" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pContacts">جهات الاتصال</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.READ_CONTACTS" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pNetWifi">الشبكة والواي فاي</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.ACCESS_NETWORK_STATE,android.permission.ACCESS_WIFI_STATE,android.permission.CHANGE_WIFI_STATE" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between pt-3 pb-1 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pFiles">الملفات</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.MANAGE_EXTERNAL_STORAGE,android.permission.READ_EXTERNAL_STORAGE" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
@@ -503,17 +537,25 @@
                         </label>
 
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
-                            <span class="text-sm text-ink2 font-medium" data-i18n="pState">حالة الشبكة</span>
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pNotif">الإشعارات</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.ACCESS_NETWORK_STATE"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.POST_NOTIFICATIONS" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
 
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
-                            <span class="text-sm text-ink2 font-medium" data-i18n="pCam">الكاميرا</span>
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pCalls">المكالمات</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.CAMERA"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.CALL_PHONE,android.permission.READ_PHONE_STATE" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pStore">التخزين</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.READ_MEDIA_IMAGES,android.permission.READ_MEDIA_VIDEO,android.permission.READ_MEDIA_AUDIO,android.permission.READ_EXTERNAL_STORAGE,android.permission.WRITE_EXTERNAL_STORAGE" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
@@ -521,31 +563,63 @@
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
                             <span class="text-sm text-ink2 font-medium" data-i18n="pMic">الميكروفون</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.RECORD_AUDIO,android.permission.MODIFY_AUDIO_SETTINGS"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.RECORD_AUDIO,android.permission.MODIFY_AUDIO_SETTINGS" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
 
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
-                            <span class="text-sm text-ink2 font-medium" data-i18n="pLoc">الموقع الجغرافي</span>
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pCam">الكاميرا</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.ACCESS_FINE_LOCATION,android.permission.ACCESS_COARSE_LOCATION"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.CAMERA" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
 
                         <label class="flex items-center justify-between py-3 cursor-pointer select-none">
-                            <span class="text-sm text-ink2 font-medium" data-i18n="pStore">التخزين (أندرويد 9 وأقدم)</span>
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pLoc">الموقع</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.WRITE_EXTERNAL_STORAGE"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.ACCESS_FINE_LOCATION,android.permission.ACCESS_COARSE_LOCATION" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pVib">الاهتزاز</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.VIBRATE" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pBt">البلوتوث</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.BLUETOOTH_CONNECT,android.permission.BLUETOOTH_SCAN" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pContacts">جهات الاتصال</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.READ_CONTACTS" class="sr-only">
+                                <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                            </div>
+                        </label>
+
+                        <label class="flex items-center justify-between py-3 cursor-pointer select-none">
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pNetWifi">الشبكة والواي فاي</span>
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" data-perm="android.permission.ACCESS_NETWORK_STATE,android.permission.ACCESS_WIFI_STATE,android.permission.CHANGE_WIFI_STATE" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>
 
                         <label class="flex items-center justify-between pt-3 pb-1 cursor-pointer select-none">
-                            <span class="text-sm text-ink2 font-medium" data-i18n="pVib">الاهتزاز</span>
+                            <span class="text-sm text-ink2 font-medium" data-i18n="pFiles">الملفات</span>
                             <div class="relative inline-flex items-center">
-                                <input type="checkbox" data-perm="android.permission.VIBRATE"None class="sr-only">
+                                <input type="checkbox" data-perm="android.permission.MANAGE_EXTERNAL_STORAGE,android.permission.READ_EXTERNAL_STORAGE" class="sr-only">
                                 <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
                             </div>
                         </label>

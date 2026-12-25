@@ -69,7 +69,9 @@ var T = {
     htmlSub: 'تجميع ملفات الأكواد المحلية في حزمة APK', basic: 'بيانات التطبيق الأساسية', appName: 'اسم التطبيق',
     namePh: 'تطبيقي', siteUrl: 'رابط الموقع', pkg: 'اسم الحزمة (Package name)', version: 'الإصدار', vcode: 'كود الإصدار',
     vnote: 'ملاحظة: زوّد كود الإصدار رقمياً مع كل تحديث جديد للتطبيق.', perms: 'صلاحيات التطبيق', pNet: 'الإنترنت',
-    pState: 'حالة الشبكة', pCam: 'الكاميرا', pMic: 'الميكروفون', pLoc: 'الموقع الجغرافي', pStore: 'التخزين (أندرويد 9 وأقدم)',
+    pState: 'حالة الشبكة', pCam: 'الكاميرا', pMic: 'الميكروفون', pLoc: 'الموقع',
+    pNotif: 'الإشعارات', pCalls: 'المكالمات', pBt: 'البلوتوث', pContacts: 'جهات الاتصال',
+    pNetWifi: 'الشبكة والواي فاي', pFiles: 'الملفات', pStore: 'التخزين',
     pVib: 'الاهتزاز', icon: 'صورة التطبيق', square: 'مربعة', circle: 'دائرية', preview: 'معاينة الأيقونة',
     drag: 'اسحب لتحريك الصورة، وقرّب بإصبعين للتكبير', pickImg: 'اختيار صورة', build: 'إنشاء التطبيق',
     source: 'ملف المشروع المصدري', pickHtml: 'اختيار ملف HTML', noFile: 'لم يتم اختيار ملف', settings: 'الإعدادات',
@@ -136,7 +138,9 @@ var T = {
     htmlSub: 'Package a local HTML file as an APK', basic: 'App details', appName: 'App name',
     namePh: 'My app', siteUrl: 'Website link', pkg: 'Package name', version: 'Version', vcode: 'Version code',
     vnote: 'Raise the version code with every update of your app.', perms: 'App permissions', pNet: 'Internet',
-    pState: 'Network state', pCam: 'Camera', pMic: 'Microphone', pLoc: 'Location', pStore: 'Storage (Android 9 and older)',
+    pState: 'Network state', pCam: 'Camera', pMic: 'Microphone', pLoc: 'Location',
+    pNotif: 'Notifications', pCalls: 'Calls', pBt: 'Bluetooth', pContacts: 'Contacts',
+    pNetWifi: 'Network and Wi-Fi', pFiles: 'Files', pStore: 'Storage',
     pVib: 'Vibration', icon: 'App icon', square: 'Square', circle: 'Circle', preview: 'Icon preview',
     drag: 'Drag to move the picture, pinch to zoom', pickImg: 'Choose picture', build: 'Build app',
     source: 'Source file', pickHtml: 'Choose HTML file', noFile: 'No file chosen', settings: 'Settings',
@@ -801,6 +805,8 @@ function collect(prefix) {
   all('#screen-' + prefix + ' input[data-perm]:checked', function (b) {
     permissions = permissions.concat(b.dataset.perm.split(','));
   });
+  // two rows can ask for the same entry (read storage sits in two): the manifest takes it once
+  permissions = permissions.filter(function (p, i) { return p && permissions.indexOf(p) === i; });
   var spec = {
     appName: value('name'), packageName: value('pkg'), versionName: value('vname'),
     versionCode: parseInt(value('vcode'), 10) || 0, permissions: permissions,
