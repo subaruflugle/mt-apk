@@ -875,13 +875,51 @@ var AI_COLORS = [
   { id: 'أخضر', en: 'Green', css: '#16a34a' }, { id: 'بنفسجي', en: 'Purple', css: '#7c3aed' },
   { id: 'برتقالي', en: 'Orange', css: '#ea580c' }
 ];
+/** The permissions he can tick by name, each with the manifest entries it really needs. */
 var AI_PERMS = [
-  { id: 'إنترنت', en: 'Internet', list: ['android.permission.INTERNET'] },
-  { id: 'كاميرا', en: 'Camera', list: ['android.permission.CAMERA'] },
+  { id: 'الإشعارات', en: 'Notifications', list: ['android.permission.POST_NOTIFICATIONS'] },
+  { id: 'المكالمات', en: 'Calls', list: ['android.permission.CALL_PHONE', 'android.permission.READ_PHONE_STATE'] },
+  { id: 'التخزين', en: 'Storage', list: ['android.permission.READ_MEDIA_IMAGES', 'android.permission.READ_MEDIA_VIDEO', 'android.permission.READ_MEDIA_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE'] },
+  { id: 'الميكروفون', en: 'Microphone', list: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'] },
+  { id: 'الكاميرا', en: 'Camera', list: ['android.permission.CAMERA'] },
   { id: 'الموقع', en: 'Location', list: ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'] },
-  { id: 'ميكروفون', en: 'Microphone', list: ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'] },
-  { id: 'تخزين', en: 'Storage', list: ['android.permission.WRITE_EXTERNAL_STORAGE'] }
+  { id: 'الاهتزاز', en: 'Vibrate', list: ['android.permission.VIBRATE'] },
+  { id: 'البلوتوث', en: 'Bluetooth', list: ['android.permission.BLUETOOTH_CONNECT', 'android.permission.BLUETOOTH_SCAN'] },
+  { id: 'جهات الاتصال', en: 'Contacts', list: ['android.permission.READ_CONTACTS'] },
+  { id: 'الشبكة والواي فاي', en: 'Network and Wi-Fi', list: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.ACCESS_WIFI_STATE', 'android.permission.CHANGE_WIFI_STATE'] },
+  { id: 'الملفات', en: 'Files', list: ['android.permission.MANAGE_EXTERNAL_STORAGE', 'android.permission.READ_EXTERNAL_STORAGE'] }
 ];
+
+/** Names that are not in the list above, for when he types one himself. */
+var AI_PERM_NAMES = [
+  { keys: ['الموقع في الخلفية', 'خلفية', 'background'], list: ['android.permission.ACCESS_BACKGROUND_LOCATION'] },
+  { keys: ['فلاش', 'flashlight', 'flash'], list: ['android.permission.FLASHLIGHT'] },
+  { keys: ['إنترنت', 'انترنت', 'internet'], list: ['android.permission.INTERNET'] },
+  { keys: ['تقويم', 'مواعيد', 'calendar'], list: ['android.permission.READ_CALENDAR', 'android.permission.WRITE_CALENDAR'] },
+  { keys: ['رسايل', 'رسائل', 'sms'], list: ['android.permission.SEND_SMS', 'android.permission.READ_SMS'] },
+  { keys: ['حساس', 'sensor'], list: ['android.permission.BODY_SENSORS'] }
+];
+
+function aiPermFrom(said) {
+  var text = String(said || '').trim();
+  var raw = text.match(/android\.permission\.[A-Za-z_]+/g);
+  if (raw && raw.length) return raw;
+  var lower = text.toLowerCase();
+  var found = [];
+  // the longer, more specific names first: "الموقع في الخلفية" is not plain "الموقع"
+  AI_PERM_NAMES.forEach(function (p) {
+    if (found.length) return;
+    for (var i = 0; i < p.keys.length; i++) {
+      if (lower.indexOf(p.keys[i]) >= 0) { found = p.list.slice(); return; }
+    }
+  });
+  AI_PERMS.forEach(function (p) {
+    if (found.length) return;
+    if (lower.indexOf(p.id) >= 0 || lower.indexOf(String(p.en).toLowerCase()) >= 0) found = p.list.slice();
+  });
+  return found;
+}
+
 var AI_IDEAS = {
   ar: ['لعبة', 'لعبة ذاكرة', 'آلة حاسبة', 'قائمة مهام', 'مؤقت'],
   en: ['A game', 'A memory game', 'A calculator', 'A to-do list', 'A timer']
@@ -925,7 +963,13 @@ var AI_TEXT = {
     photoIn: 'وصلت الصورة. هحطها في التطبيق.',
     photoIcon: 'خليها أيقونة التطبيق',
     photoIconOn: 'تمام، الصورة بقت أيقونة التطبيق.',
-    photoBad: 'مش قادر أقرا الصورة دي. جرّب صورة تانية.'
+    photoBad: 'مش قادر أقرا الصورة دي. جرّب صورة تانية.',
+    fileIn: 'وصل الملف. هستخدم اللي فيه في التطبيق.',
+    htmlIn: 'الملف ده تطبيق HTML كامل، فهبنيه زي ما هو من غير ما أكتب واحد جديد. خليني أسألك على الاسم والأيقونة والباكدج بس.',
+    fileBad: 'النوع ده من الملفات مش بقدر أقراه لسه. جرّب ملف نصي أو صورة.',
+    permOther: 'صلاحية تانية',
+    permAsk: 'اكتب اسم الصلاحية اللي عايزها (مثال: الإشعارات، الاهتزاز، البلوتوث، جهات الاتصال).',
+    permUnknown: 'مش عارف الصلاحية دي. اكتب اسمها بشكل أوضح، أو اكتبها كده: android.permission.X'
   },
   en: {
     hi: 'Welcome! I am the MT APK assistant. What are we making today?',
@@ -960,7 +1004,13 @@ var AI_TEXT = {
     photoIn: 'Got the photo. I will put it in the app.',
     photoIcon: 'Use it as the app icon',
     photoIconOn: 'Done, the photo is the app icon now.',
-    photoBad: 'I could not read that photo. Try another one.'
+    photoBad: 'I could not read that photo. Try another one.',
+    fileIn: 'Got the file. I will use what is in it in the app.',
+    htmlIn: 'That file is a whole HTML app, so I will build it as it is instead of writing a new one. Let me just ask for the name, the icon and the package.',
+    fileBad: 'I cannot read that kind of file yet. Try a text file or a photo.',
+    permOther: 'Another permission',
+    permAsk: 'Type the permission you want (for example: notifications, vibrate, bluetooth, contacts).',
+    permUnknown: 'I do not know that permission. Say it more plainly, or type it like android.permission.X'
   }
 };
 var AI_EXPECT = 18000; // characters a finished app usually runs to, for the percentage
@@ -980,7 +1030,8 @@ function aiReset() {
     mode: 'build', project: null, perms: ['إنترنت'], colour: '', splash: '', auto: '', ads: '',
     size: { w: '', h: '' }, name: '', pkg: '', idea: '', answers: {}, busy: false, step: 'hi',
     design: '', designHtml: '', designData: null, focusScreen: '', prev: null, frame: null,
-    photo: '', photoIcon: false, pending: '', pct: 0, mood: 'idle', finish: null, typing: null
+    photo: '', photoIcon: false, file: null, ownHtml: '', extraPerms: [], pending: '', pct: 0, mood: 'idle',
+    finish: null, typing: null
   };
 }
 
@@ -1076,25 +1127,36 @@ function aiMood(kind) {
   });
 }
 
+/** One chip: tapping it answers for him. */
+function aiChip(item) {
+  var label = typeof item === 'string' ? item : item.label;
+  var run = typeof item === 'string' ? null : item.run;
+  var on = item && item.on;
+  var chip = element('button', 'ai-chip btn-press' + (on ? ' on' : ''), label);
+  chip.type = 'button';
+  chip.addEventListener('click', function () {
+    if (run) { run(); return; }
+    aiSubmit(label);
+  });
+  return chip;
+}
+
 function aiChipsRow(list) {
   var box = $('ai-chips');
   box.textContent = '';
-  list.forEach(function (item) {
-    var label = typeof item === 'string' ? item : item.label;
-    var run = typeof item === 'string' ? null : item.run;
-    var on = item && item.on;
-    var chip = element('button', 'ai-chip btn-press' + (on ? ' on' : ''), label);
-    chip.type = 'button';
-    chip.addEventListener('click', function () {
-      if (run) { run(); return; }
-      aiSubmit(label);
-    });
-    box.appendChild(chip);
-  });
+  var all = list.slice();
+  // a long list (the permissions) scrolls sideways, and the last two stay in view
+  if (all.length > 6) {
+    var strip = element('div', 'ai-chips-long');
+    box.appendChild(strip);
+    all.slice(0, -2).forEach(function (item) { strip.appendChild(aiChip(item)); });
+    all.slice(-2).forEach(function (item) { box.appendChild(aiChip(item)); });
+  } else {
+    all.forEach(function (item) { box.appendChild(aiChip(item)); });
+  }
   aiScroll();
 }
 
-/** One place that takes what he said and moves the conversation on. */
 function aiSubmit(text) {
   var said = String(text || '').trim();
   if (!said) return;
@@ -1136,6 +1198,7 @@ function aiSubmit(text) {
   }
   if (step === 'perms') {
     if (said === aiWord('permsDone')) { ai.step = 'splash'; return aiAsk(); }
+    if (said === aiWord('permOther')) { ai.step = 'permAsk'; return aiSay(aiWord('permAsk'), [aiWord('permsDone')], 'point'); }
     var p = null;
     AI_PERMS.forEach(function (x) { if (said.indexOf(x.id) >= 0 || said.toLowerCase() === String(x.en).toLowerCase()) p = x.id; });
     if (p) {
@@ -1144,6 +1207,15 @@ function aiSubmit(text) {
       return aiAsk(true);
     }
     ai.step = 'splash'; return aiAsk();
+  }
+  if (step === 'permAsk') {
+    if (said === aiWord('permsDone')) { ai.step = 'perms'; return aiAsk(true); }
+    var wanted = aiPermFrom(said);
+    if (!wanted.length) return aiSay(aiWord('permUnknown'), [aiWord('permsDone')], 'think');
+    wanted.forEach(function (p) { if (ai.extraPerms.indexOf(p) < 0) ai.extraPerms.push(p); });
+    var shown = wanted.map(function (p) { return p.replace('android.permission.', ''); }).join(' · ');
+    aiSay((lang === 'ar' ? 'ضفت: ' : 'Added: ') + shown, [aiWord('permOther'), aiWord('permsDone')], 'happy');
+    return;
   }
   if (step === 'splash') {
     ai.splash = said === aiWord('yes') ? 'yes' : said === aiWord('no') ? 'no' : '';
@@ -1156,6 +1228,7 @@ function aiSubmit(text) {
   }
   if (step === 'ads') {
     ai.ads = said === aiWord('yes') ? 'yes' : said === aiWord('no') ? 'no' : '';
+    if (ai.ownHtml) return aiShowDesign(ai.ownHtml);
     return aiDesign('');
   }
   if (step === 'auto') {
@@ -1195,10 +1268,13 @@ function aiAsk(keepChips) {
     if (keepChips) {
       aiChipsRow(AI_PERMS.map(function (p) {
         return { label: aiPermLabel(p), on: ai.perms.indexOf(p.id) >= 0, run: function () { aiSubmit(aiPermLabel(p)); } };
-      }).concat([{ label: aiWord('permsDone'), run: function () { aiSubmit(aiWord('permsDone')); } }]));
+      }).concat([
+        { label: aiWord('permOther'), run: function () { aiSubmit(aiWord('permOther')); } },
+        { label: aiWord('permsDone'), run: function () { aiSubmit(aiWord('permsDone')); } }
+      ]));
       return;
     }
-    aiSay(aiWord('perms'), AI_PERMS.map(aiPermLabel).concat([aiWord('permsDone')]));
+    aiSay(aiWord('perms'), AI_PERMS.map(aiPermLabel).concat([aiWord('permOther'), aiWord('permsDone')]));
     return;
   }
   if (step === 'splash') { aiSay(aiWord('splash'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
@@ -1219,7 +1295,9 @@ function aiAnswers() {
     out['اسم التطبيق'] = ai.name || you;
     out['اسم الباكدج'] = ai.pkg || you;
     out['اللون'] = ai.colour || you;
-    out['الصلاحيات'] = ai.perms.join('، ') || you;
+    var perms = ai.perms.slice();
+    ai.extraPerms.forEach(function (p) { perms.push(p.replace('android.permission.', '')); });
+    out['الصلاحيات'] = perms.join('، ') || you;
     out['شاشة البداية متحركة'] = ai.splash === 'yes' ? 'نعم' : ai.splash === 'no' ? 'لا' : you;
     if (ai.size.w || ai.size.h) out['المقاس'] = (ai.size.w || '؟') + '×' + (ai.size.h || '؟');
   }
@@ -1237,7 +1315,7 @@ function aiDesign(note) {
   ai.step = 'design';
   var row = aiSay(aiWord('designing'), [], 'think');
   ai.run = aiProgressRow();
-  bridge.ai(JSON.stringify({ idea: idea, mode: 'design', answers: ai.answers, design: ai.designHtml }));
+  bridge.ai(JSON.stringify({ idea: idea, mode: 'design', answers: ai.answers, design: ai.designHtml, file: ai.file }));
 }
 
 /** A line that fills up while the answer streams in. */
@@ -1302,6 +1380,7 @@ function aiShowDesign(text) {
   ai.designHtml = html;
   ai.design = '';
   ai.focusScreen = '';
+  ai.step = 'design';
   aiSay(aiWord('design'), aiIdeas('changes').concat([aiWord('build')]), 'point');
   aiPreview(html);
 }
@@ -1454,7 +1533,7 @@ function aiGo() {
   if (!ai.idea) { ai.step = 'idea'; return aiAsk(); }
   if (ai.mode === 'update' && !ai.project) { ai.step = 'project'; return aiAsk(); }
   ai.answers = aiAnswers();
-  var payload = { idea: ai.idea, mode: ai.mode, answers: ai.answers, design: ai.design };
+  var payload = { idea: ai.idea, mode: ai.mode, answers: ai.answers, design: ai.design, file: ai.file };
   if (ai.mode === 'update') {
     var code = '';
     try { code = unb64(bridge.projectHtml(ai.project.id)); } catch (e) { code = ''; }
@@ -1481,6 +1560,32 @@ function unb64(text) {
   for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   if (window.TextDecoder) return new TextDecoder().decode(bytes);
   return decodeURIComponent(escape(bin));
+}
+
+/** Puts every permission he chose in the build form, so the APK manifest carries all of them. */
+function aiEnsurePerms() {
+  if (!ai) return;
+  var screen = $('screen-html');
+  if (!screen) return;
+  var want = [];
+  ai.perms.forEach(function (id) {
+    AI_PERMS.forEach(function (p) { if (p.id === id) want = want.concat(p.list); });
+  });
+  want = want.concat(ai.extraPerms || []);
+  want.forEach(function (perm) {
+    var box = null;
+    all('#screen-html input[data-perm]', function (b) {
+      if (b.dataset.perm.split(',').indexOf(perm) >= 0) box = b;
+    });
+    if (!box) {
+      box = document.createElement('input');
+      box.type = 'checkbox';
+      box.className = 'sr-only';
+      box.setAttribute('data-perm', perm);
+      screen.appendChild(box);
+    }
+    box.checked = true;
+  });
 }
 
 /** The answer may come wrapped in ```html fences or with a word before it. */
@@ -1547,12 +1652,14 @@ function aiBuildApp(html) {
   htmlFile = { name: 'index.html', base64: b64(html) };
   all('#screen-html input[data-perm]', function (b) {
     var first = b.dataset.perm.split(',')[0];
-    b.checked = ai.perms.some(function (id) {
+    // the internet stays on whatever he picked: the app needs it to update and to show ads
+    b.checked = b.disabled || /android\.permission\.INTERNET$/.test(b.dataset.perm) || ai.perms.some(function (id) {
       var spec = null;
       AI_PERMS.forEach(function (p) { if (p.id === id) spec = p; });
       return spec && spec.list.indexOf(first) >= 0;
     });
   });
+  aiEnsurePerms();
   htmlLabels();
   if (update) {
     $('html-auto').checked = ai.auto !== 'no' && isPaid();
@@ -1624,11 +1731,76 @@ $('ai-photo-file').addEventListener('change', function () {
   var file = this.files && this.files[0];
   this.value = '';
   if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function () { aiPhotoTake(String(reader.result)); };
-  reader.onerror = function () { showToast(aiWord('photoBad')); };
-  reader.readAsDataURL(file);
+  if (/^image\//.test(String(file.type || ''))) {
+    var image = new FileReader();
+    image.onload = function () { aiPhotoTake(String(image.result)); };
+    image.onerror = function () { showToast(aiWord('photoBad')); };
+    image.readAsDataURL(file);
+    return;
+  }
+  if (!aiIsText(file)) { showToast(aiWord('fileBad')); return; }
+  var text = new FileReader();
+  if (aiIsHtml(file)) {
+    text.onload = function () { aiOwnHtml(file.name, String(text.result)); };
+    text.onerror = function () { showToast(aiWord('fileBad')); };
+    text.readAsText(file);
+    return;
+  }
+  text.onload = function () { aiFileTake(file.name, String(text.result)); };
+  text.onerror = function () { showToast(aiWord('fileBad')); };
+  text.readAsText(file);
 });
+
+function aiIsHtml(file) {
+  var name = String(file.name || '').toLowerCase();
+  return /\.(html|htm)$/.test(name) || String(file.type || '').toLowerCase() === 'text/html';
+}
+
+/** A finished HTML file is the app: it goes to the identity questions and then straight to build. */
+function aiOwnHtml(name, text) {
+  var html = aiClean(text);
+  if (!html) { showToast(aiWord('fileBad')); return; }
+  ai.ownHtml = html;
+  ai.designHtml = '';
+  ai.mode = 'build';
+  ai.idea = ai.idea || (lang === 'ar' ? 'تطبيق من ملف HTML' : 'An app from an HTML file');
+  aiFileBubble(String(name || 'app.html'), html.length, false);
+  aiSay(aiWord('htmlIn'), [], 'happy');
+  ai.step = 'name';
+  aiAsk();
+}
+
+/** Text and data files can be read and handed to the build; anything else says so. */
+function aiIsText(file) {
+  var name = String(file.name || '').toLowerCase();
+  var type = String(file.type || '').toLowerCase();
+  if (/^text\//.test(type) || /json|xml|csv|javascript|yaml/.test(type)) return true;
+  return /\.(txt|csv|tsv|json|md|html|htm|xml|js|css|log|ini|yml|yaml)$/.test(name);
+}
+
+var AI_FILE_MAX = 40000; // characters of a file the app can carry
+
+function aiFileTake(name, text) {
+  var body = String(text || '');
+  var cut = body.length > AI_FILE_MAX;
+  if (cut) body = body.slice(0, AI_FILE_MAX);
+  ai.file = { name: String(name || 'file'), text: body, cut: cut };
+  aiFileBubble(ai.file.name, body.length, cut);
+  aiSay(aiWord('fileIn'), [], 'happy');
+}
+
+function aiFileBubble(name, size, cut) {
+  var row = element('div', 'ai-msg mine');
+  var bubble = element('div', 'ai-bubble ai-file');
+  bubble.appendChild(element('span', 'ai-file-icon', '📄'));
+  var box = element('div', 'min-w-0');
+  box.appendChild(element('p', 'ai-file-name', name));
+  box.appendChild(element('p', 'ai-file-size', (size / 1024).toFixed(1) + ' KB' + (cut ? ' · ' + (lang === 'ar' ? 'أول جزء منه' : 'first part') : '')));
+  bubble.appendChild(box);
+  row.appendChild(bubble);
+  $('ai-chat').appendChild(row);
+  aiScroll();
+}
 
 $('ai-fab').addEventListener('click', aiOpen);
 $('ai-lang').addEventListener('click', aiLang);

@@ -23,6 +23,7 @@ const AI_DESIGN_TOKENS = 9000;
 const AI_DESIGN_DAY = 60;
 const AI_MAX_IDEA = 1500;
 const AI_MAX_CODE = 260000;
+const AI_MAX_FILE = 40000; // characters of an attached text file the app can carry
 const AI_REFUSAL = 'رفض:';
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -190,29 +191,35 @@ const AI_DESIGN_RULES = `أنت داخل تطبيق MT APK، ومهمتك كتا
 
 لو الطلب تعديل على تطبيق أو تصميم موجود: خد الكود اللي معاك، طبّق التعديل المطلوب، ورجّع الملف كامل بعد التعديل، وحافظ على كل الميزات اللي فيه إلا اللي المستخدم طلب تغييرها.`;
 
-function aiMessages(mode, idea, answers, code, design) {
+/** What he attached to the chat: text and data he wants inside the app. */
+function aiAttached(file) {
+  if (!file || !file.text) return '';
+  return `\n\nملف رفعه المستخدم (${file.name}):\n${file.text}\n\nاستخدم محتوى الملف ده جوه التطبيق في المكان اللي يناسبه (بيانات، نصوص، قوائم، إعدادات)، من غير أي طلب من الإنترنت.`;
+}
+
+function aiMessages(mode, idea, answers, code, design, file) {
   const said = Object.keys(answers || {})
     .filter((k) => answers[k] !== '' && answers[k] !== null && answers[k] !== undefined)
     .map((k) => `${k}: ${answers[k]}`).join('\n');
   if (mode === 'update') {
     return [
       { role: 'system', content: AI_RULES },
-      { role: 'user', content: `التعديل المطلوب: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}\n\nالكود الحالي:\n${code}` },
+      { role: 'user', content: `التعديل المطلوب: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}${aiAttached(file)}\n\nالكود الحالي:\n${code}` },
     ];
   }
   return [
     { role: 'system', content: AI_RULES },
-    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}${design ? `\n\nالتصميم المعتمد:\n${design}` : ''}` },
+    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}${aiAttached(file)}${design ? `\n\nالتصميم المعتمد:\n${design}` : ''}` },
   ];
 }
 
-function aiDesignMessages(idea, answers, design, code) {
+function aiDesignMessages(idea, answers, design, code, file) {
   const said = Object.keys(answers || {})
     .filter((k) => answers[k] !== '' && answers[k] !== null && answers[k] !== undefined)
     .map((k) => `${k}: ${answers[k]}`).join('\n');
   return [
     { role: 'system', content: AI_DESIGN_RULES },
-    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}${(code || design) ? `\n\nالكود الحالي:\n${code || design}` : ''}` },
+    { role: 'user', content: `الفكرة: ${idea}\n\nالإجابات:\n${said || '(مفيش)'}${aiAttached(file)}${(code || design) ? `\n\nالكود الحالي:\n${code || design}` : ''}` },
   ];
 }
 
@@ -273,6 +280,9 @@ async function aiGenerate(request, env, me) {
   const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
   const code = typeof body.code === 'string' ? body.code.slice(0, AI_MAX_CODE) : '';
   const design = typeof body.design === 'string' ? body.design.slice(0, AI_MAX_CODE) : '';
+  const file = body.file && typeof body.file === 'object'
+    ? { name: String(body.file.name || 'file').slice(0, 120), text: String(body.file.text || '').slice(0, AI_MAX_FILE) }
+    : null;
   if (!idea) return json({ error: 'bad_request' }, 400);
   if (mode === 'update' && !code) return json({ error: 'bad_request' }, 400);
 
@@ -283,7 +293,7 @@ async function aiGenerate(request, env, me) {
     if (!cap.ok) return json({ error: 'ai_design_cap', message: 'عدّيت حد التعديلات النهاردة. كمّل بكرة أو ابني على اللي عندك.' }, 429);
     let preview;
     try {
-      preview = await env.AI.run(AI_MODEL, { messages: aiDesignMessages(idea, answers, design, code), max_tokens: AI_DESIGN_TOKENS, stream: true });
+      preview = await env.AI.run(AI_MODEL, { messages: aiDesignMessages(idea, answers, design, code, file), max_tokens: AI_DESIGN_TOKENS, stream: true });
     } catch (e) {
       return json({ error: 'ai_failed', message: 'المساعد مش قادر يشتغل دلوقتي. جرّب تاني بعد شوية.' }, 502);
     }
@@ -321,7 +331,7 @@ async function aiGenerate(request, env, me) {
 
   let stream;
   try {
-    stream = await env.AI.run(AI_MODEL, { messages: aiMessages(mode, idea, answers, code, design), max_tokens: AI_TOKENS, stream: true });
+    stream = await env.AI.run(AI_MODEL, { messages: aiMessages(mode, idea, answers, code, design, file), max_tokens: AI_TOKENS, stream: true });
   } catch (e) {
     await aiGiveBack(env, me, mode);
     return json({ error: 'ai_failed', message: 'المساعد مش قادر يشتغل دلوقتي. جرّب تاني بعد شوية.' }, 502);

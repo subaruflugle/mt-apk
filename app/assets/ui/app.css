@@ -104,3 +104,12 @@
 .ai-photo:active{transform:scale(.96)}
 .ai-shot{padding:4px!important;overflow:hidden}
 .ai-shot img{display:block;width:132px;border-radius:14px}
+
+/* a file he sent into the chat */
+.ai-file{display:flex;align-items:center;gap:9px;max-width:78%}
+.ai-file-icon{font-size:20px;line-height:1}
+.ai-file-name{font-size:12px;font-weight:700;color:rgb(var(--ink));word-break:break-all}
+.ai-file-size{font-size:10px;color:rgb(var(--muted));margin-top:2px}
+.ai-chips-long{flex:1 1 100%;display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:2px}
+.ai-chips-long::-webkit-scrollbar{display:none}
+.ai-chips-long .ai-chip{flex:0 0 auto;white-space:nowrap}
