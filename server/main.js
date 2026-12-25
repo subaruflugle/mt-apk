@@ -302,6 +302,25 @@ async function aiGenerate(request, env, me) {
     });
   }
 
+  // His own HTML file: nothing was written for it, so it does not spend the plan.
+  const approved = typeof body.html === 'string' ? body.html.slice(0, AI_MAX_CODE) : '';
+  const own = body.own === true && approved.length > 200 && /<\/html>/i.test(approved);
+  if (own) {
+    const q0 = await aiQuota(env, me);
+    return new Response(approved, {
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-ai-plan': q0.plan,
+        'x-ai-limit': String(q0.limit === null ? '' : q0.limit),
+        'x-ai-used': String(q0.used),
+        'x-ai-resets': String(q0.resets),
+        'x-ai-mode': mode,
+        'x-ai-own': '1',
+      },
+    });
+  }
+
   const claim = await aiClaim(env, me, mode);
   if (!claim.ok) {
     const q = claim.quota;
@@ -313,7 +332,6 @@ async function aiGenerate(request, env, me) {
 
   // The app he already saw and approved: the build charges the plan for it and hands it straight back,
   // so what he gets is exactly the screens he swiped through.
-  const approved = typeof body.html === 'string' ? body.html.slice(0, AI_MAX_CODE) : '';
   if (approved.length > 200 && /<\/html>/i.test(approved)) {
     const qa = claim.quota;
     return new Response(approved, {

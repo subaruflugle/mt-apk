@@ -966,6 +966,13 @@ var AI_TEXT = {
     photoBad: 'مش قادر أقرا الصورة دي. جرّب صورة تانية.',
     fileIn: 'وصل الملف. هستخدم اللي فيه في التطبيق.',
     htmlIn: 'الملف ده تطبيق HTML كامل، فهبنيه زي ما هو من غير ما أكتب واحد جديد. خليني أسألك على الاسم والأيقونة والباكدج بس.',
+    adsApp: 'ابعت معرّف تطبيق AdMob (App ID)، شكله ca-app-pub-0000000000000000~0000000000 — هتلاقيه في حساب AdMob.',
+    adsBad: 'ده مش معرّف AdMob صحيح. لازم يبقى بالشكل ده: ca-app-pub-…~…',
+    adsBanner: 'معرّف إعلان البانر (ad unit)؟ شكله ca-app-pub-…/…',
+    adsInter: 'معرّف الإعلان اللي بين الشاشات (interstitial)؟ أو سيبها فاضية.',
+    adsUnitBad: 'الشكل مش صح. لازم يبقى بالشكل ده: ca-app-pub-…/…',
+    adsSkip: 'سيبها فاضية',
+    adsReady: 'تمام، الإعلانات هتتحط في التطبيق.',
     fileBad: 'النوع ده من الملفات مش بقدر أقراه لسه. جرّب ملف نصي أو صورة.',
     permOther: 'صلاحية تانية',
     permAsk: 'اكتب اسم الصلاحية اللي عايزها (مثال: الإشعارات، الاهتزاز، البلوتوث، جهات الاتصال).',
@@ -1007,6 +1014,13 @@ var AI_TEXT = {
     photoBad: 'I could not read that photo. Try another one.',
     fileIn: 'Got the file. I will use what is in it in the app.',
     htmlIn: 'That file is a whole HTML app, so I will build it as it is instead of writing a new one. Let me just ask for the name, the icon and the package.',
+    adsApp: 'Send the AdMob App ID, it looks like ca-app-pub-0000000000000000~0000000000 — you will find it in your AdMob account.',
+    adsBad: 'That is not a valid AdMob App ID. It has to look like ca-app-pub-…~…',
+    adsBanner: 'The banner ad unit id? It looks like ca-app-pub-…/…',
+    adsInter: 'The interstitial ad unit id? Or leave it empty.',
+    adsUnitBad: 'That shape is wrong. It has to look like ca-app-pub-…/…',
+    adsSkip: 'Leave it empty',
+    adsReady: 'Done, the ads go into the app.',
     fileBad: 'I cannot read that kind of file yet. Try a text file or a photo.',
     permOther: 'Another permission',
     permAsk: 'Type the permission you want (for example: notifications, vibrate, bluetooth, contacts).',
@@ -1030,7 +1044,7 @@ function aiReset() {
     mode: 'build', project: null, perms: ['إنترنت'], colour: '', splash: '', auto: '', ads: '',
     size: { w: '', h: '' }, name: '', pkg: '', idea: '', answers: {}, busy: false, step: 'hi',
     design: '', designHtml: '', designData: null, focusScreen: '', prev: null, frame: null,
-    photo: '', photoIcon: false, file: null, ownHtml: '', extraPerms: [], pending: '', pct: 0, mood: 'idle',
+    photo: '', photoIcon: false, file: null, ownHtml: '', extraPerms: [], adIds: null, pending: '', pct: 0, mood: 'idle',
     finish: null, typing: null
   };
 }
@@ -1228,8 +1242,33 @@ function aiSubmit(text) {
   }
   if (step === 'ads') {
     ai.ads = said === aiWord('yes') ? 'yes' : said === aiWord('no') ? 'no' : '';
-    if (ai.ownHtml) return aiShowDesign(ai.ownHtml);
-    return aiDesign('');
+    if (ai.ads === 'yes' && boot.ads !== false) { ai.step = 'adsApp'; return aiSay(aiWord('adsApp'), [], 'point'); }
+    return aiAfterAds();
+  }
+  if (step === 'adsApp') {
+    var appId = said.replace(/\s+/g, '');
+    if (!/^ca-app-pub-\d{10,20}~\d{5,15}$/.test(appId)) return aiSay(aiWord('adsBad'), [], 'think');
+    ai.adIds = { provider: 'admob', appId: appId, banner: '', interstitial: '' };
+    ai.step = 'adsBanner';
+    return aiSay(aiWord('adsBanner'), [aiWord('adsSkip')], 'point');
+  }
+  if (step === 'adsBanner') {
+    if (said !== aiWord('adsSkip')) {
+      var banner = said.replace(/\s+/g, '');
+      if (!/^ca-app-pub-\d{10,20}\/\d{5,20}$/.test(banner)) return aiSay(aiWord('adsUnitBad'), [aiWord('adsSkip')], 'think');
+      ai.adIds.banner = banner;
+    }
+    ai.step = 'adsInter';
+    return aiSay(aiWord('adsInter'), [aiWord('adsSkip')], 'point');
+  }
+  if (step === 'adsInter') {
+    if (said !== aiWord('adsSkip')) {
+      var inter = said.replace(/\s+/g, '');
+      if (!/^ca-app-pub-\d{10,20}\/\d{5,20}$/.test(inter)) return aiSay(aiWord('adsUnitBad'), [aiWord('adsSkip')], 'think');
+      ai.adIds.interstitial = inter;
+    }
+    aiSay(aiWord('adsReady'), [], 'happy');
+    return aiAfterAds();
   }
   if (step === 'auto') {
     ai.auto = said === aiWord('yes') ? 'yes' : said === aiWord('no') ? 'no' : '';
@@ -1242,6 +1281,12 @@ function aiSubmit(text) {
     if (said === aiWord('build')) return aiGo();
     return aiDesign(said); // any other words are a change to the look
   }
+}
+
+/** After the ads questions: his own file is previewed as it is, otherwise the look is written. */
+function aiAfterAds() {
+  if (ai.ownHtml) return aiShowDesign(ai.ownHtml);
+  return aiDesign('');
 }
 
 /** Asks the question for the current step, with its choices. */
@@ -1527,6 +1572,23 @@ function aiAppColour() {
   return colour;
 }
 
+/** Puts the AdMob ids he sent in the chat into the build form. */
+function aiAdIds() {
+  if (!ai || !ai.adIds) return false;
+  if (boot.ads === false) { showToast(t('err_ads_missing')); return false; }
+  var p = 'html';
+  var box = $(p + '-ads');
+  if (box) box.checked = true;
+  var set = function (id, v) { var e = $(id); if (e) e.value = v || ''; };
+  set(p + '-ads-app', ai.adIds.appId);
+  set(p + '-ads-banner', ai.adIds.banner);
+  set(p + '-ads-inter', ai.adIds.interstitial);
+  var every = $(p + '-ads-every');
+  if (every) every.value = '3';
+  adsUi[p] = { provider: 'admob', top: adsUi[p] ? adsUi[p].top : false };
+  return true;
+}
+
 /** Starts the build: the design he approved goes with the idea. */
 function aiGo() {
   if (!ai || ai.busy) return;
@@ -1548,6 +1610,7 @@ function aiGo() {
   // charged for it the same way.
   if (ai.designHtml) {
     payload.html = ai.designHtml;
+    if (ai.ownHtml) payload.own = true; // nothing was written for it, so it costs him nothing
     aiSetPct(30);
   } else {
     aiSetPct(0);
@@ -1664,7 +1727,7 @@ function aiBuildApp(html) {
   if (update) {
     $('html-auto').checked = ai.auto !== 'no' && isPaid();
   }
-  if (ai.ads === 'yes') { showToast(t('aiAds')); return; } // his own ad ids are typed in the form
+  if (ai.ads === 'yes' && !aiAdIds()) { showToast(t('aiAds')); return; } // his own ad ids are typed in the form
   var colour = '#E11D48';
   AI_COLORS.forEach(function (c) { if (c.id === ai.colour) colour = c.css; });
   if (update) {
