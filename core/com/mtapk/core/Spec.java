@@ -23,6 +23,10 @@ public class Spec {
     public Ads ads;
     /** The user's own Firebase project; null for an app without notifications (needs a notify template). */
     public Notify notify;
+    /** True when the HTML is stored encrypted, so the APK holds no readable page («حماية الملف»). */
+    public boolean protect;
+    /** The key for that, derived from the app's signing certificate by the builder; null when protect is off. */
+    public byte[] protectKey;
 
     /** Ad network settings: AdMob or Start.io. Every unit id is optional, empty means that kind is off. */
     public static class Ads {

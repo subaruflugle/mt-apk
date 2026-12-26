@@ -41,6 +41,7 @@ public class DeviceTest extends Instrumentation {
                 waitFor(activity, "!!window.gone", "true");
             } else {
                 buildApp(activity);
+                if (phase.equals("create")) buildProtected(activity);
             }
             result.putString("stream", outcome);
             finish(Activity.RESULT_OK, result);
@@ -86,6 +87,24 @@ public class DeviceTest extends Instrumentation {
         waitFor(activity, "document.getElementById('dialog-actions').classList.contains('hidden')", "false");
         if (activity.apk == null) throw new AssertionError("no apk");
         FileOutputStream out = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), "sample.apk"));
+        out.write(activity.apk);
+        out.close();
+    }
+
+    /** A second app from the same engine with «حماية الملف» on: the device test proves it still opens. */
+    private void buildProtected(MainActivity activity) throws Exception {
+        js(activity, "openForm('html', null)");
+        js(activity, "htmlFile={name:'a.html',base64:btoa(unescape(encodeURIComponent("
+                + "\"<meta charset=utf-8><h1 style='font-size:48px'>محمي ✅ MT APK</h1>\")))};");
+        js(activity, "document.getElementById('html-name').value='تجربة محمية';"
+                + "document.getElementById('html-pkg').value='com.example.lockedtest';"
+                + "document.getElementById('html-protect').checked=true;"
+                + "var i=new Image();i.onload=function(){setIconImage('html',i)};i.src='logo.png';");
+        waitFor(activity, "!!icons.html.image", "true");
+        js(activity, "document.querySelector('[data-build=html]').click()");
+        waitFor(activity, "document.getElementById('dialog-actions').classList.contains('hidden')", "false");
+        if (activity.apk == null) throw new AssertionError("no protected apk");
+        FileOutputStream out = new FileOutputStream(new File(getTargetContext().getExternalFilesDir(null), "locked.apk"));
         out.write(activity.apk);
         out.close();
     }

@@ -27,9 +27,11 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -63,6 +65,11 @@ public class MainActivity extends Activity {
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 if (!HOST.equals(u.getHost())) return null;
+                String page = Protected.html(MainActivity.this);
+                if (page != null) {
+                    return new WebResourceResponse("text/html", "UTF-8",
+                            new ByteArrayInputStream(page.getBytes(StandardCharsets.UTF_8)));
+                }
                 try {
                     return new WebResourceResponse("text/html", null, getAssets().open("site/index.html"));
                 } catch (IOException e) {
@@ -155,9 +162,17 @@ public class MainActivity extends Activity {
             for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
             in.close();
             JSONObject config = new JSONObject(out.toString("UTF-8"));
+            boolean internet = declared().contains(Manifest.permission.INTERNET);
             if (!config.isNull("url")) web.loadUrl(config.getString("url"));
             // An https origin lets camera/location work; without INTERNET fall back to the asset file.
-            else if (declared().contains(Manifest.permission.INTERNET)) web.loadUrl("https://" + HOST + "/index.html");
+            else if (Protected.has(this)) {
+                // a protected build has no page on disk: it is decrypted into memory only
+                String page = Protected.html(this);
+                if (page == null) throw new IOException("protected page");
+                web.loadDataWithBaseURL(internet ? "https://" + HOST + "/" : "file:///android_asset/",
+                        page, "text/html", "UTF-8", null);
+            }
+            else if (internet) web.loadUrl("https://" + HOST + "/index.html");
             else web.loadUrl("file:///android_asset/site/index.html");
             Ads.init(this, root, web, config.optJSONObject("ads"), config.isNull("url"));
             if (config.has("update")) new Updater(this, config.getString("update")).start();

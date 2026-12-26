@@ -45,6 +45,9 @@ var T = {
     notifyStep3: '٣. بعد ما تسجّل التطبيق، نزّل google-services.json من إعدادات المشروع ← Your apps.',
     notifyStep4: '٤. ارفع الملف هنا، أو الصق القيم اللي جواه.',
     notifyHelpPkg: 'اكتب الباكدج في النموذج الأول، وهو اللي هتحطه في فايربيز.',
+    protectFile: 'حماية الملف', protectHint: 'ملف HTML يتشفر جوه التطبيق، فمش بيبان في MT Manager',
+    protectNote: 'بيمنع اللي بيفك الـAPK ويبص بالعين، مش اللي بيفك الشفرة ويتعب فيها.',
+    err_protect: 'مش قادر أحمي الملف. جرّب تاني.',
     notifyBad: 'الملف ده مش google-services.json صالح.',
     notifyPkg: 'الملف لمشروع مسجّل باسم {found}، مش {wanted}. ضيف الباكدج بتاعك في فايربيز ونزّل الملف تاني.',
     notifyIncomplete: 'الملف ناقص: لازم يكون فيه app id ومفتاح API وproject.',
@@ -142,6 +145,9 @@ var T = {
     notifyStep3: '3. After registering, download google-services.json from project settings, Your apps.',
     notifyStep4: '4. Upload it here, or paste the values from it.',
     notifyHelpPkg: 'Type the package in the form first; that is what you register in Firebase.',
+    protectFile: 'Protect the file', protectHint: 'The HTML is encrypted inside the app, so it is not readable in MT Manager',
+    protectNote: 'This stops someone who unpacks the APK and looks. It does not stop someone who takes the code apart.',
+    err_protect: 'Could not protect the file. Try again.',
     notifyBad: 'That is not a valid google-services.json.',
     notifyPkg: 'The file is for {found}, not {wanted}. Add your package in Firebase and download it again.',
     notifyIncomplete: 'The file is missing the app id, the API key or the project.',
@@ -724,6 +730,7 @@ function openForm(prefix, project) {
   }
   fillAds(prefix, project && project.ads);
   fillNotify(prefix, project && project.notify);
+  if (prefix === 'html') $('html-protect').checked = !!(project && project.protect);
   htmlLabels();
   navigateTo('screen-' + prefix);
   all('#screen-' + prefix + ' > div', function (e) { e.scrollTop = 0; });
@@ -987,6 +994,7 @@ function collect(prefix) {
   spec.orientation = orient[prefix];
   spec.ads = collectAds(prefix);
   spec.notify = collectNotify(prefix);
+  spec.protect = prefix === 'html' && $('html-protect').checked; // «حماية الملف»
   return spec;
 }
 

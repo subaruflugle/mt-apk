@@ -51,6 +51,16 @@ if [ -f build/test/real-notify/notify.apk ]; then
   adb shell pidof com.example.notifysample
   ! adb logcat -d | grep -A8 "FATAL EXCEPTION"
 fi
+# the app built with «حماية الملف»: the page must open from the encrypted file
+adb pull /sdcard/Android/data/com.mtapk.builder/files/locked.apk $D/locked.apk
+adb install $D/locked.apk
+adb logcat -c
+adb shell am start -W -n com.example.lockedtest/com.mtapk.template.MainActivity
+sleep 8; adb exec-out screencap -p > screens/protected.png
+adb shell pidof com.example.lockedtest
+adb logcat -d | grep "MTAPK-PROTECT" | grep -q "ok "
+! adb logcat -d | grep -q "cannot read the protected file"
+! adb logcat -d | grep -A5 "FATAL EXCEPTION"
 adb shell pm clear com.mtapk.builder
 run_phase update
 run_phase delete

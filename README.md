@@ -28,6 +28,16 @@
 - ملف HTML واحد فقط (ضع CSS و JavaScript داخله).
 - مفتاح توقيع التطبيقات المصنوعة محفوظ داخل MT APK: لو حذفته فلن تستطيع تحديث تطبيقاتك القديمة.
 
+## Protecting the file
+
+- **حماية الملف** (HTML apps only, off by default): the page is stored in the APK encrypted (AES-256-GCM,
+  `assets/site/app.bin`), and the app decrypts it into memory when it opens. Unpacking the APK no longer
+  gives you a readable `index.html`.
+- The key is not in the APK: it is derived from the certificate the app is signed with (SHA-256 of the
+  certificate plus a constant), and the template derives the same key from its own signature at runtime
+  (`template/java/com/mtapk/template/Protected.java`).
+- This stops someone who opens the APK and looks. It does not stop someone who takes the code apart.
+
 ## Notifications (Firebase)
 
 - **الإشعارات**: في نموذج البناء، شغّل «إشعارات (فايربيز)» وارفع `google-services.json` من مشروع فايربيز بتاعك (أو الصق القيم: App ID، مفتاح API، Project ID، Sender ID). الملف لازم يكون فيه الباكدج اللي بتكتبه في النموذج، وإلا التطبيق يرفض ويقول السبب.

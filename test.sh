@@ -64,6 +64,11 @@ zipalign -c 4 $T/notify.apk
 # an app made without a Firebase config carries nothing of it
 if unzip -l $T/web.apk | grep -q firebase.json; then echo "FAIL: a plain app has a Firebase config"; exit 1; fi
 if aapt2 dump xmltree --file AndroidManifest.xml $T/web.apk | grep -q POST_NOTIFICATIONS; then echo "FAIL: a plain app asks for notifications"; exit 1; fi
+L=$(unzip -l $T/locked.apk)
+check "$L" "assets/site/app.bin"
+absent "$L" "assets/site/index.html"
+apksigner verify --min-sdk-version 24 $T/locked.apk
+zipalign -c 4 $T/locked.apk
 S=$(aapt2 dump xmltree --file AndroidManifest.xml $T/startio.apk)
 check "$S" 'A: package="com.example.startio"'
 check "$S" '"203456789"'

@@ -56,7 +56,20 @@ public final class ApkPackager {
         if (spec.notify != null) {
             put(zip, bytes, "assets/firebase.json", spec.notify.toJson().getBytes(StandardCharsets.UTF_8), false);
         }
-        if (spec.html != null) put(zip, bytes, "assets/site/index.html", spec.html, false);
+        if (spec.html != null) {
+            if (spec.protect) {
+                if (spec.protectKey == null) throw new IllegalArgumentException("err_protect");
+                byte[] locked;
+                try {
+                    locked = FileCipher.encrypt(spec.html, spec.protectKey);
+                } catch (Exception e) {
+                    throw new IOException(e.toString());
+                }
+                put(zip, bytes, "assets/site/app.bin", locked, false);
+            } else {
+                put(zip, bytes, "assets/site/index.html", spec.html, false);
+            }
+        }
         zip.close();
         return bytes.toByteArray();
     }

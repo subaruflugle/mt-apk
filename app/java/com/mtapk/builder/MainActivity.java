@@ -24,6 +24,7 @@ import android.widget.Toast;
 
 import com.mtapk.core.ApkPackager;
 import com.mtapk.core.ApkSignerV2;
+import com.mtapk.core.FileCipher;
 import com.mtapk.core.Spec;
 
 import org.json.JSONArray;
@@ -644,6 +645,7 @@ public class MainActivity extends Activity {
         JSONArray permissions = o.getJSONArray("permissions");
         for (int i = 0; i < permissions.length(); i++) spec.permissions.add(permissions.getString(i));
         boolean isHtml = !o.has("url");
+        spec.protect = isHtml && o.optBoolean("protect"); // «حماية الملف»: the page goes in encrypted
         JSONObject project = null;
         String id = o.optString("projectId");
         if (!id.isEmpty()) {
@@ -699,6 +701,14 @@ public class MainActivity extends Activity {
         } catch (java.io.IOException e) {
             return "offline";
         }
+        if (spec.protect) {
+            // the key is the app's own signing certificate, so it is not kept in the APK
+            try {
+                spec.protectKey = FileCipher.key(keys.cert.getEncoded());
+            } catch (Exception e) {
+                return "err_protect";
+            }
+        }
 
         // subscription: updates are for subscribers, and creations are counted on the server
         Server.Response st;
@@ -748,6 +758,7 @@ public class MainActivity extends Activity {
                 .put("circle", o.optBoolean("circle")).put("orientation", spec.orientation)
                 .put("ads", adsConfig == null ? JSONObject.NULL : adsConfig)
                 .put("notify", notifyConfig == null ? JSONObject.NULL : notifyConfig)
+                .put("protect", spec.protect)
                 .put("updated", System.currentTimeMillis()).put("synced", false);
         Projects.save(this, project, spec.html, spec.iconPng);
         // once published, installed copies keep asking, so keep feeding them
