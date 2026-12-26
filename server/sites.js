@@ -17,8 +17,10 @@ const MAX_SITES = 10;          // per MT APK account
 const MAX_DATA = 400000;       // characters of site content
 const MAX_UPLOAD = 2 * 1024 * 1024;
 /* a shared file is the point of the files style: bigger than an icon, still inside a KV value */
-const SHARE_MAX = 10 * 1024 * 1024;
-const SHARE_TOTAL = 200 * 1024 * 1024;
+/* one file must fit in a single KV value (25 MiB is Cloudflare's ceiling there) */
+const SHARE_MAX = 25 * 1024 * 1024;
+/* what one site may hold: the account's whole KV space is 1 GB, shared by every site */
+const SHARE_TOTAL = 1000 * 1024 * 1024;
 const SESSION_DAYS = 7;
 
 const json = (data, status = 200) =>
@@ -184,41 +186,41 @@ function blank(style, name) {
 /* ------------------------------------------------------------------ files: upload, take a link */
 
 const FILES_CSS = `
-body{background:#f3f6fb;color:#1b2430}
+body{background:#07080c;color:#e9edf5}
 .wrap.fl{max-width:760px}
-.fl .top{background:#fff;border-bottom:1px solid #e2e8f2;padding:14px 16px;margin:-20px -20px 0;border-radius:0}
+.fl .top{background:#0d0f14;border-bottom:1px solid #1c2028;padding:14px 16px;margin:-20px -20px 0;border-radius:0}
 .fl .top .hd{display:flex;align-items:center;gap:10px}
-.fl .top .mark{width:38px;height:38px;border-radius:10px;background:#e8f0ff;color:#1d6ff2;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
+.fl .top .mark{width:38px;height:38px;border-radius:10px;background:rgba(225,29,72,.14);color:#E11D48;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
 .fl .top .mark img{width:100%;height:100%;object-fit:cover}
-.fl .top b{font-size:16px;color:#132038}
-.fl .top .sub{font-size:11.5px;color:#6b7a90;margin-top:2px}
-.fl .up{background:#fff;border:1px solid #e2e8f2;border-radius:14px;padding:20px;margin-top:16px;box-shadow:0 1px 2px rgba(16,32,60,.06)}
-.fl .up .ttl{font-weight:800;font-size:18px;color:#132038;display:flex;align-items:center;gap:8px}
-.fl .up .hint{color:#6b7a90;font-size:12.5px;margin-top:6px}
+.fl .top b{font-size:16px;color:#f4f6fa}
+.fl .top .sub{font-size:11.5px;color:#8b93a3;margin-top:2px}
+.fl .up{background:#12141a;border:1px solid #1f232c;border-radius:16px;padding:20px;margin-top:16px}
+.fl .up .ttl{font-weight:800;font-size:18px;color:#f4f6fa;display:flex;align-items:center;gap:8px}
+.fl .up .hint{color:#8b93a3;font-size:12.5px;margin-top:6px}
 .fl .up input[type=file]{display:none}
-.fl .up label.pick{display:block;margin-top:16px;border:1.5px dashed #b9cdf0;background:#f7faff;border-radius:12px;padding:24px;text-align:center;color:#4a5f7d;cursor:pointer;font-size:13px}
-.fl .up label.pick b{display:block;color:#1d6ff2;font-size:15px;margin-bottom:5px}
-.fl .up button{width:100%;margin-top:14px;border:0;border-radius:10px;padding:14px;background:#1d6ff2;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
-.fl .up button:disabled{opacity:.65}
-.fl .out{margin-top:14px;display:none;background:#f7faff;border:1px solid #d7e3f7;border-radius:10px;padding:12px}
-.fl .out a{display:block;word-break:break-all;color:#1d6ff2;font-size:12.5px;direction:ltr;text-align:left}
-.fl .out .cp{margin-top:10px;width:100%;border:1px solid #c9d9f2;background:#fff;color:#2b4a76;border-radius:8px;padding:10px;font-size:12.5px;cursor:pointer}
-.fl .card{background:#fff;border:1px solid #e2e8f2;border-radius:14px;margin-top:16px;overflow:hidden;box-shadow:0 1px 2px rgba(16,32,60,.06)}
-.fl .card .ttl{font-weight:800;font-size:14px;color:#132038;padding:14px 16px;border-bottom:1px solid #eef2f8}
-.fl .row{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #f0f4fa;text-decoration:none;color:inherit}
+.fl .up label.pick{display:block;margin-top:16px;border:1.5px dashed #3a2030;background:#0b0d12;border-radius:12px;padding:24px;text-align:center;color:#a8b0c0;cursor:pointer;font-size:13px}
+.fl .up label.pick b{display:block;color:#E11D48;font-size:15px;margin-bottom:5px}
+.fl .up button{width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;background:linear-gradient(135deg,#E11D48,#9f1239);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.fl .up button:disabled{opacity:.6}
+.fl .out{margin-top:14px;display:none;background:#0b0d12;border:1px solid #2a1a24;border-radius:12px;padding:12px}
+.fl .out a{display:block;word-break:break-all;color:#fb7185;font-size:12.5px;direction:ltr;text-align:left}
+.fl .out .cp{margin-top:10px;width:100%;border:1px solid #2a1a24;background:#12141a;color:#e9edf5;border-radius:10px;padding:10px;font-size:12.5px;cursor:pointer}
+.fl .card{background:#12141a;border:1px solid #1f232c;border-radius:16px;margin-top:16px;overflow:hidden}
+.fl .card .ttl{font-weight:800;font-size:14px;color:#f4f6fa;padding:14px 16px;border-bottom:1px solid #1b1f27}
+.fl .row{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #171b22;text-decoration:none;color:inherit}
 .fl .row:last-child{border-bottom:0}
-.fl .row .th{width:40px;height:40px;border-radius:8px;background:#eef4ff;color:#1d6ff2;display:grid;place-items:center;font-size:10px;font-weight:800;flex:0 0 auto;letter-spacing:.4px}
+.fl .row .th{width:40px;height:40px;border-radius:10px;background:rgba(225,29,72,.14);color:#f43f5e;display:grid;place-items:center;font-size:10px;font-weight:800;flex:0 0 auto;letter-spacing:.4px}
 .fl .row .nm{min-width:0;flex:1}
-.fl .row h3{font-size:13.5px;color:#132038;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fl .row .mt{font-size:11.5px;color:#6b7a90;margin-top:3px}
-.fl .row .dl{flex:0 0 auto;background:#1d6ff2;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:8px 14px;text-decoration:none}
-.fl .empty{padding:18px 16px;color:#6b7a90;font-size:13px}
-.fl .f1{background:#fff;border:1px solid #e2e8f2;border-radius:14px;padding:22px;margin-top:16px;box-shadow:0 1px 2px rgba(16,32,60,.06)}
-.fl .f1 .ic{width:56px;height:56px;border-radius:12px;background:#eef4ff;color:#1d6ff2;display:grid;place-items:center;font-size:12px;font-weight:800;margin-bottom:14px}
-.fl .f1 .nm{font-size:17px;font-weight:800;color:#132038;word-break:break-all}
-.fl .f1 .meta{font-size:12.5px;color:#6b7a90;margin-top:8px}
-.fl .f1 .dl{display:block;margin-top:20px;text-align:center;border-radius:10px;padding:15px;background:#1d6ff2;color:#fff;font-weight:800;font-size:15px;text-decoration:none}
-.fl .foot{margin:18px 0 8px;text-align:center;color:#8a97a8;font-size:11px}
+.fl .row h3{font-size:13.5px;color:#f4f6fa;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl .row .mt{font-size:11.5px;color:#8b93a3;margin-top:3px}
+.fl .row .dl{flex:0 0 auto;background:#E11D48;color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:9px 15px;text-decoration:none}
+.fl .empty{padding:18px 16px;color:#8b93a3;font-size:13px}
+.fl .f1{background:#12141a;border:1px solid #1f232c;border-radius:16px;padding:22px;margin-top:16px}
+.fl .f1 .ic{width:56px;height:56px;border-radius:12px;background:rgba(225,29,72,.14);color:#f43f5e;display:grid;place-items:center;font-size:12px;font-weight:800;margin-bottom:14px}
+.fl .f1 .nm{font-size:17px;font-weight:800;color:#f4f6fa;word-break:break-all}
+.fl .f1 .meta{font-size:12.5px;color:#8b93a3;margin-top:8px;line-height:1.7}
+.fl .f1 .dl{display:block;margin-top:20px;text-align:center;border-radius:12px;padding:15px;background:linear-gradient(135deg,#E11D48,#9f1239);color:#fff;font-weight:800;font-size:15px;text-decoration:none}
+.fl .foot{margin:18px 0 8px;text-align:center;color:#6b7280;font-size:11px}
 `;
 
 const CLOUD = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.2 9.4 4.3 4.3 0 0 0 7 19h10.5z"/><path d="M12 12v5"/><path d="m9.5 14.5 2.5-2.5 2.5 2.5"/></svg>';
@@ -234,7 +236,7 @@ function publicFiles(site, origin, prefix) {
     `<div class="wrap fl"><div class="top"><div class="hd">` +
     `<div class="mark">${d.icon ? `<img src="${esc(asset(d.icon, origin))}" alt="">` : CLOUD}</div>` +
     `<div><b>${esc(d.name || 'ملفات')}</b><div class="sub">${esc(d.tagline || '')}</div></div></div></div>` +
-    `<div class="up"><div class="ttl">${CLOUD} ارفع ملفك</div><div class="hint">أي ملف لحد ١٠ ميجا. هتاخد لينك تحميل جاهز في ثانية.</div>` +
+    `<div class="up"><div class="ttl">${CLOUD} ارفع ملفك</div><div class="hint">أي ملف لحد ٢٥ ميجا. هتاخد لينك تحميل جاهز في ثانية.</div>` +
     `<label class="pick" for="f"><b>اختار ملف من جهازك</b><span id="nm">لسه مفيش ملف مختار</span></label>` +
     `<input type="file" id="f"><button type="button" id="b">ارفع وخد اللينك</button>` +
     `<div class="out" id="o"><a id="lk" href="#"></a><button type="button" class="cp" id="cp">انسخ اللينك</button></div></div>` +
@@ -837,7 +839,7 @@ export async function sites(request, env, path, limit) {
     let bytes;
     try { bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)); } catch (e) { return json({ error: 'bad_request' }, 400); }
     if (!bytes.byteLength) return json({ error: 'bad_request', message: 'الملف فاضي' }, 400);
-    if (bytes.byteLength > SHARE_MAX) return json({ error: 'too_big', message: 'الملف أكبر من ١٠ ميجا' }, 413);
+    if (bytes.byteLength > SHARE_MAX) return json({ error: 'too_big', message: 'الملف أكبر من ٢٥ ميجا' }, 413);
     const used = (site.data.files || []).reduce((n, f) => n + (f.size || 0), 0);
     if (used + bytes.byteLength > SHARE_TOTAL) return json({ error: 'full', message: 'مساحة الموقع امتلت. صاحبه لازم يمسح ملفات.' }, 413);
     const name = String(body.name || 'file').slice(0, 120).replace(/[\\/]/g, '-');
