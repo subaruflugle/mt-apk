@@ -28,7 +28,19 @@ async function version(env) {
     const m = where.match(/\/releases\/tag\/build-(\d+)/);
     if (m) {
       const n = Number(m[1]);
-      found = { version: n, url: `https://github.com/subaruflugle/mt-apk/releases/download/build-${n}/mt-apk.apk`, at: Date.now() };
+      const url = `https://github.com/subaruflugle/mt-apk/releases/download/build-${n}/mt-apk.apk`;
+      let name = '';
+      let size = 0;
+      try {
+        const page = await fetch(`https://github.com/subaruflugle/mt-apk/releases/tag/build-${n}`, { headers: { 'user-agent': 'mt-apk-sites' } });
+        const title = (await page.text()).match(/MT APK\s+(\d+(?:\.\d+)+)/);
+        if (title) name = title[1];
+      } catch (e) { name = ''; }
+      try {
+        const head = await fetch(url, { method: 'HEAD', redirect: 'follow', headers: { 'user-agent': 'mt-apk-sites' } });
+        size = Number(head.headers.get('content-length') || 0) || 0;
+      } catch (e) { size = 0; }
+      found = { version: n, name, size, url, at: Date.now() };
     }
   } catch (e) { found = null; }
   if (found) {
@@ -36,6 +48,32 @@ async function version(env) {
     return json(found);
   }
   return json(kept || { version: 0, url: '' });
+}
+
+/**
+ * {version, code, size} for the site's own page to read from the browser.
+ *
+ * The page is a static file, so the number it shows has to come from somewhere live; this answers
+ * with CORS open to our site and a five-minute cache, and says nothing about where the file lives.
+ */
+async function latest(env) {
+  const v = await version(env);
+  let info = null;
+  try { info = await v.json(); } catch (e) { info = null; }
+  const body = JSON.stringify({
+    version: (info && info.name) || '',
+    code: (info && info.version) || 0,
+    size: (info && info.size) || 0,
+  });
+  return new Response(body, {
+    status: 200,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, OPTIONS',
+      'cache-control': 'public, max-age=300',
+    },
+  });
 }
 
 /**
@@ -70,6 +108,16 @@ async function apk(env) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (request.method === 'OPTIONS' && path === '/latest') {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-methods': 'GET, OPTIONS',
+          'access-control-max-age': '86400',
+        },
+      });
+    }
     if (path === '/site/create') {
       if (request.method !== 'POST') return json({ error: 'method' }, 405);
       const me = await currentUser(request, env);
@@ -81,6 +129,7 @@ export default {
     if (path === '/version') return version(env);
     // the download button on our own site: the newest APK, straight from us, never a stale copy
     if (path === '/apk') return apk(env);
+    if (path === '/latest') return latest(env);
     if (path === '/') return json({ ok: true, what: 'mt-apk-sites' });
     return json({ error: 'not_found' }, 404);
   },
