@@ -225,7 +225,7 @@
                 <div id="site-step-4" class="hidden space-y-3">
                     <p class="text-xs text-muted" data-i18n="siteAdminHead">حساب الأدمن</p>
                     <div class="space-y-2">
-                        <input id="site-user" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" data-i18n-ph="siteUserPh" placeholder="admin" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                        <div class="site-fixed"><span>admin</span><em data-i18n="siteUserFixed">اسم المستخدم ثابت</em></div>
                         <input id="site-pass" type="password" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="sitePassPh" placeholder="كلمة المرور" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
                     </div>
                     <p class="text-[11px] text-muted leading-relaxed" data-i18n="siteAdminHint">باليوزر والباسورد دول هتدخل بيهم لوحة المالك. متنساهمش.</p>
@@ -996,7 +996,14 @@
                 <div class="w-10"></div>
             </header>
             <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 flex flex-col">
-                <div id="project-list" class="my-auto w-full space-y-3"></div>
+                <div class="w-full mb-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-bold text-ink2" data-i18n="mySites">مواقعي</h3>
+                        <button type="button" id="projects-new-site" class="text-xs font-bold text-brand" data-i18n="newSiteCard">إنشاء موقع</button>
+                    </div>
+                    <div id="site-list" class="space-y-3"></div>
+                </div>
+                <div id="project-list" class="w-full space-y-3"></div>
             </div>
         </section>
 

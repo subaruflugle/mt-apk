@@ -100,7 +100,10 @@ var T = {
     siteAdminHint: 'باليوزر والباسورد دول هتدخل بيهم لوحة المالك. متنساهمش.',
     siteNext: 'التالي', siteCreate: 'إنشاء الموقع', siteDoneHead: 'الموقع جاهز',
     siteLinkLabel: 'الرابط', siteAdminLabel2: 'لوحة المالك', siteWait: 'بجهّز الموقع…',
-    openSite: 'افتح الموقع', openAdmin: 'لوحة المالك', againSite: 'موقع تاني', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
+    openSite: 'افتح الموقع', openAdmin: 'لوحة المالك', againSite: 'موقع تاني',
+    siteUserFixed: 'اسم المستخدم ثابت', mySites: 'مواقعي', noSites: 'مفيش مواقع لسه.',
+    siteOpen: 'افتح', siteEdit: 'تعديل', siteDel: 'مسح', siteConfirmDel: 'متأكد؟',
+    siteDeleted: 'الموقع اتمسح من Cloudflare.', siteDelFail: 'المسح فشل، جرّب تاني.', siteLoadFail: 'مش قادر أجيب المواقع دلوقتي.', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
     sync_later: 'سيُحفظ في حسابك عند توفر الإنترنت',
     updateTitle: 'تحديث المشروع', edit: 'تحديث', del: 'حذف', confirmDel: 'اضغط مرة أخرى للحذف',
     newVersionTitle: 'هناك تحديث جديد',
@@ -217,7 +220,10 @@ var T = {
     siteAdminHint: 'These open the admin page. Do not forget them.',
     siteNext: 'Next', siteCreate: 'Create the site', siteDoneHead: 'The site is ready',
     siteLinkLabel: 'Link', siteAdminLabel2: 'Admin page', siteWait: 'Setting the site up…',
-    openSite: 'Open the site', openAdmin: 'Admin page', againSite: 'Another site', noProjects: 'No projects yet. Every app you build shows up here.',
+    openSite: 'Open the site', openAdmin: 'Admin page', againSite: 'Another site',
+    siteUserFixed: 'the username is fixed', mySites: 'My websites', noSites: 'No websites yet.',
+    siteOpen: 'Open', siteEdit: 'Edit', siteDel: 'Delete', siteConfirmDel: 'Sure?',
+    siteDeleted: 'The site is gone from Cloudflare.', siteDelFail: 'Delete failed, try again.', siteLoadFail: 'Cannot load the websites now.', noProjects: 'No projects yet. Every app you build shows up here.',
     sync_later: 'Will be saved to your account when online',
     updateTitle: 'Update project', edit: 'Update', del: 'Delete', confirmDel: 'Tap again to delete',
     newVersionTitle: 'A new update is available',
@@ -939,7 +945,54 @@ function element(tag, classes, text) {
   return e;
 }
 
+/** The websites this account made, each with open, edit and delete. */
+function showSites() {
+  var box = $('site-list');
+  if (!box) return;
+  box.textContent = '';
+  api('GET', '/sites/mine', null, function (error, data) {
+    box.textContent = '';
+    if (error || !data || !data.sites) {
+      box.appendChild(element('p', 'text-xs text-muted', t(error === 'login' ? 'siteNoLogin' : 'siteLoadFail')));
+      return;
+    }
+    if (!data.sites.length) {
+      box.appendChild(element('p', 'text-xs text-muted', t('noSites')));
+      return;
+    }
+    data.sites.forEach(function (site) {
+      var card = element('div', 'site-card space-y-2');
+      var head = element('div', 'min-w-0');
+      head.appendChild(element('h4', 'text-sm font-bold text-ink truncate', site.name));
+      var line = element('p', 'text-[11px] font-mono text-muted truncate', site.slug + '.pages.dev');
+      line.setAttribute('dir', 'ltr');
+      head.appendChild(line);
+      card.appendChild(head);
+      var row = element('div', 'flex gap-2');
+      var open = element('button', 'btn-press flex-1 py-2 rounded-xl bg-brand text-white text-xs font-bold', t('siteOpen'));
+      var edit = element('button', 'btn-press flex-1 py-2 rounded-xl bg-card border border-borderSubtle text-ink text-xs font-bold', t('siteEdit'));
+      var del = element('button', 'btn-press px-3 py-2 rounded-xl bg-card border border-borderSubtle text-muted text-xs font-bold', t('siteDel'));
+      open.type = edit.type = del.type = 'button';
+      open.addEventListener('click', function () { if (bridge) bridge.openUrl(site.url); });
+      edit.addEventListener('click', function () { if (bridge) bridge.openUrl(site.admin); });
+      var armed = false;
+      del.addEventListener('click', function () {
+        if (!armed) { armed = true; del.textContent = t('siteConfirmDel'); return; }
+        del.disabled = true;
+        api('DELETE', '/sites/' + site.slug, null, function (e2) {
+          showToast(e2 ? t('siteDelFail') : t('siteDeleted'));
+          showSites();
+        });
+      });
+      row.appendChild(open); row.appendChild(edit); row.appendChild(del);
+      card.appendChild(row);
+      box.appendChild(card);
+    });
+  });
+}
+
 function showProjects() {
+  showSites();
   var list = $('project-list');
   list.textContent = '';
   var projects = bridge ? JSON.parse(bridge.projects()) : [];
@@ -1325,7 +1378,7 @@ var siteW = { step: 1, style: '', name: '', domain: '', user: '', pass: '', busy
 function openSiteWizard() {
   if (!user) { showToast(t('aiNoLogin')); return; }
   siteW = { step: 1, style: '', name: '', domain: '', user: '', pass: '', busy: false, url: '', admin: '' };
-  ['site-name', 'site-domain', 'site-user', 'site-pass'].forEach(function (id) { if ($(id)) $(id).value = ''; });
+  ['site-name', 'site-domain', 'site-pass'].forEach(function (id) { if ($(id)) $(id).value = ''; });
   all('.site-tpl', function (b) { b.classList.remove('on'); });
   siteErr('');
   paintSiteW();
@@ -1378,15 +1431,13 @@ function siteNext() {
     siteW.domain = domain;
     siteW.step = 4;
     paintSiteW();
-    if ($('site-user')) $('site-user').focus();
+    if ($('site-pass')) $('site-pass').focus();
     return;
   }
   if (step === 4) {
-    var user2 = $('site-user').value.trim().replace(/\s+/g, '');
-    if (!/^[a-zA-Z0-9_.]{3,20}$/.test(user2)) return siteErr(t('siteUserBad'));
     var pass = $('site-pass').value;
     if (pass.length < 6 || pass.length > 100) return siteErr(t('sitePassBad'));
-    siteW.user = user2;
+    siteW.user = 'admin';
     siteW.pass = pass;
     return siteCreateNow();
   }
@@ -2395,6 +2446,7 @@ if (bridge && bridge.updateInfo) {
 
 $('ai-fab').addEventListener('click', aiOpen);
 if ($('home-new-site')) $('home-new-site').addEventListener('click', openSiteWizard);
+if ($('projects-new-site')) $('projects-new-site').addEventListener('click', openSiteWizard);
 all('.site-tpl', function (b) {
   b.addEventListener('click', function () {
     siteW.style = b.getAttribute('data-tpl');

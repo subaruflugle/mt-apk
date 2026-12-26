@@ -16,6 +16,7 @@ export default {
       if (!me) return json({ error: 'login' }, 401);
       return sites(request, env, path, await siteLimit(env, me));
     }
+    if (path === '/sites/mine' || path.startsWith('/sites/')) return sites(request, env, path);
     if (path.startsWith('/s/')) return sites(request, env, path);
     if (path === '/') return json({ ok: true, what: 'mt-apk-sites' });
     return json({ error: 'not_found' }, 404);

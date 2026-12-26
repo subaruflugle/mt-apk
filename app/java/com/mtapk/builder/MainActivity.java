@@ -422,7 +422,7 @@ public class MainActivity extends Activity {
         public void api(String s, final int id, final String method, final String path, final String body) {
             if (!ok(s)) return;
             if (!path.startsWith("/auth/") && !path.startsWith("/admin/") && !path.startsWith("/billing/")
-                    && !path.startsWith("/ai/") && !path.startsWith("/site/")) return;
+                    && !path.startsWith("/ai/") && !path.startsWith("/site/") && !path.startsWith("/sites/")) return;
             new Thread(new Runnable() {
                 @Override
                 public void run() {
@@ -431,7 +431,7 @@ public class MainActivity extends Activity {
                     try {
                         byte[] bytes = "POST".equals(method) ? body.getBytes("UTF-8") : null;
                         // the sites live on their own worker, the rest of the app on the main one
-                        String base = path.startsWith("/site/") ? Server.SITES_BASE : Server.BASE;
+                        String base = path.startsWith("/site/") || path.startsWith("/sites/") ? Server.SITES_BASE : Server.BASE;
                         Server.Response r = Server.send(method, base + path, Account.token(MainActivity.this),
                                 bytes, "content-type", "application/json");
                         status = r.status;

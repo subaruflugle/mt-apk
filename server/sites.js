@@ -30,7 +30,7 @@ let ready = false;
 async function schema(env) {
   if (ready) return;
   await env.DB.prepare(
-    'CREATE TABLE IF NOT EXISTS sites (slug TEXT PRIMARY KEY, owner TEXT NOT NULL, name TEXT NOT NULL, style TEXT NOT NULL, ' +
+    'CREATE TABLE IF NOT EXISTS sites (slug TEXT PRIMARY KEY, owner TEXT NOT NULL, name TEXT NOT NULL, style TEXT NOT NULL, subdomain TEXT, ' +
     'admin_user TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, data TEXT NOT NULL, pages TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL)').run();
   try { await env.DB.prepare('ALTER TABLE sites ADD COLUMN pages TEXT').run(); } catch (e) { /* already there */ }
   await env.DB.prepare(
@@ -590,7 +590,7 @@ async function createSite(request, env, me, limit) {
   const body = await request.json().catch(() => ({}));
   const name = String(body.name || '').trim().slice(0, 60);
   const style = String(body.style || '');
-  const user = String(body.adminUser || '').trim();
+  const user = String(body.adminUser || 'admin').trim() || 'admin';
   const pass = String(body.adminPass || '');
   const domain = String(body.domain || '').trim().toLowerCase();
   if (name.length < 2) return json({ error: 'bad_name', message: 'اسم الموقع قصير' }, 400);
@@ -633,13 +633,29 @@ async function createSite(request, env, me, limit) {
   const salt = random(16);
   const data = blank(style, name);
   await env.DB.prepare(
-    'INSERT INTO sites (slug, owner, name, style, admin_user, salt, hash, data, pages, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(slug, me.username, name, style, user, salt, await hashPassword(pass, salt), JSON.stringify(data), project ? project.name : null, Date.now(), Date.now()).run();
+    'INSERT INTO sites (slug, owner, name, style, admin_user, salt, hash, data, pages, subdomain, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(slug, me.username, name, style, user, salt, await hashPassword(pass, salt), JSON.stringify(data), project ? project.name : null, project ? project.subdomain : null, Date.now(), Date.now()).run();
   const here = new URL(request.url).origin;
   const row = { slug, style, name, admin_user: user, data };
   const published = project ? await pagesDeploy(env, project.name, siteFiles(row, here)) : null;
   const url = project && published && published.ok ? `https://${project.subdomain}` : `${here}/s/${slug}/`;
   return json({ slug, url, admin: `${here}/s/${slug}/admin`, style, name, subdomain: !!(project && published && published.ok) });
+}
+
+/** Takes the site off Cloudflare and out of the account: the subdomain stops answering. */
+async function deleteSite(env, me, slug) {
+  if (!/^[a-z0-9-]{2,40}$/.test(slug)) return json({ error: 'bad_slug' }, 400);
+  await schema(env);
+  const site = await env.DB.prepare('SELECT slug, owner, pages FROM sites WHERE slug = ?').bind(slug).first();
+  if (!site) return json({ error: 'not_found' }, 404);
+  if (site.owner !== me.username && !me.is_admin) return json({ error: 'forbidden' }, 403);
+  let removed = false;
+  if (site.pages && pagesReady(env)) {
+    const r = await cf(env, '/pages/projects/' + encodeURIComponent(site.pages), { method: 'DELETE' });
+    removed = r.ok;
+  }
+  await env.DB.prepare('DELETE FROM sites WHERE slug = ?').bind(slug).run();
+  return json({ ok: true, removed });
 }
 
 export async function sites(request, env, path, limit) {
@@ -655,6 +671,29 @@ export async function sites(request, env, path, limit) {
     } catch (e) {
       return json({ error: 'server', message: 'إنشاء الموقع فشل: ' + (e && e.message ? e.message : String(e)) }, 500);
     }
+  }
+
+  if (path === '/sites/mine') {
+    if (method !== 'GET') return json({ error: 'method' }, 405);
+    const me = await currentUser(request, env);
+    if (!me) return json({ error: 'login' }, 401);
+    await schema(env);
+    const rows = await env.DB.prepare('SELECT slug, name, style, pages, subdomain, created FROM sites WHERE owner = ? ORDER BY created DESC')
+      .bind(me.username).all();
+    const here = url.origin;
+    return json({
+      sites: (rows.results || []).map((r) => ({
+        slug: r.slug, name: r.name, style: r.style, created: r.created,
+        url: r.subdomain ? `https://${r.subdomain}` : r.pages ? `https://${r.pages}.pages.dev` : `${here}/s/${r.slug}/`,
+        admin: `${here}/s/${r.slug}/admin`,
+      })),
+    });
+  }
+  if (path.startsWith('/sites/')) {
+    if (method !== 'DELETE') return json({ error: 'method' }, 405);
+    const me = await currentUser(request, env);
+    if (!me) return json({ error: 'login' }, 401);
+    return deleteSite(env, me, path.slice('/sites/'.length));
   }
 
   const m = path.match(/^\/s\/([a-z0-9-]{2,40})(?:\/(.*))?$/);

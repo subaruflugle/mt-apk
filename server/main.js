@@ -36,7 +36,8 @@ async function whoami(request, env) {
 /** Calls the MT APK app makes. An app it made only reads GET /p/:id, so it is never version-checked. */
 export function fromBuilder(path, method) {
   return path.startsWith('/auth/') || path.startsWith('/admin/') || path.startsWith('/billing/') ||
-    path.startsWith('/sync/') || path.startsWith('/ai/') || path.startsWith('/site/') || path === '/install' ||
+    path.startsWith('/sync/') || path.startsWith('/ai/') || path.startsWith('/site/') ||
+    path.startsWith('/sites/') || path === '/install' ||
     (path.startsWith('/p/') && method !== 'GET');
 }
 
@@ -385,6 +386,7 @@ export default {
       if (!me) return json({ error: 'login' }, 401);
       return sites(request, env, path, await siteLimit(env, me));
     }
+    if (path === '/sites/mine' || path.startsWith('/sites/')) return sites(request, env, path);
     if (path.startsWith('/s/')) return sites(request, env, path);
 
     if (path === '/ai/quota' && method === 'GET') {

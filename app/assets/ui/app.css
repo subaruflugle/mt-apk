@@ -138,3 +138,7 @@
 .site-domain input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff;font-size:14px;padding:12px 0;direction:ltr}
 .site-domain input::placeholder{color:#6b6f7a}
 .site-domain span{flex:0 0 auto;color:#8b8f9a;font-size:12px;direction:ltr;white-space:nowrap}
+.site-fixed{display:flex;align-items:center;justify-content:space-between;background:#181A20;border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:12px 14px}
+.site-fixed span{color:#fff;font-size:14px;font-family:ui-monospace,monospace;direction:ltr}
+.site-fixed em{font-style:normal;font-size:11px;color:#8b8f9a}
+.site-card{background:rgba(24,26,32,.9);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px}
