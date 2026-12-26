@@ -15,6 +15,13 @@ java -cp $T/classes PackagerTest build/template/base.apk app/res/drawable-nodpi/
 
 check() { grep -qF -- "$2" <<<"$1" || { echo "FAIL: missing $2"; echo "$1"; exit 1; }; }
 absent() { if grep -qF -- "$2" <<<"$1"; then echo "FAIL: unexpected $2"; exit 1; fi; }
+# the templates inside MT APK are carried encrypted, not as readable APKs
+M=$(unzip -l build/mt-apk.apk | awk '{print $4}')
+check "$M" "assets/template.apk.bin"
+if grep -qx "assets/template.apk" <<<"$M"; then echo "FAIL: the template is readable in the app"; exit 1; fi
+if [ "$(unzip -p build/mt-apk.apk assets/template.apk.bin | head -c 2)" = "PK" ]; then
+  echo "FAIL: the carried template is not encrypted"; exit 1
+fi
 for a in web html build/mt-apk; do
   f=$T/$a.apk; [ $a = build/mt-apk ] && f=build/mt-apk.apk
   apksigner verify --min-sdk-version 24 $f

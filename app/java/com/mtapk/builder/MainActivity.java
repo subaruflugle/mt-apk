@@ -343,8 +343,9 @@ public class MainActivity extends Activity {
             given = true;
             return new JSONObject()
                     .put("secret", secret)
-                    .put("ads", hasAsset("template-ads.apk"))
-                    .put("notify", hasAsset("template-notify.apk") && hasAsset("template-notify-ads.apk"))
+                    .put("ads", Templates.has(MainActivity.this, "template-ads.apk"))
+                    .put("notify", Templates.has(MainActivity.this, "template-notify.apk")
+                            && Templates.has(MainActivity.this, "template-notify-ads.apk"))
                     .put("lang", prefs().getString("lang", defaultLanguage()))
                     .put("deviceLang", Locale.getDefault().getLanguage())
                     .put("theme", prefs().getString("theme", "dark"))
@@ -655,15 +656,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private boolean hasAsset(String name) {
-        try {
-            getAssets().open(name).close();
-            return true;
-        } catch (java.io.IOException e) {
-            return false;
-        }
-    }
-
     /** Returns null on success, otherwise an error key known to the interface. */
     private String generate(JSONObject o) throws Exception {
         if (Account.token(this).isEmpty()) return "err_login";
@@ -772,15 +764,18 @@ public class MainActivity extends Activity {
         }
         if (autoUpdate) spec.updateUrl = Server.BASE + "/p/" + id;
 
-        if (spec.ads != null && !hasAsset("template-ads.apk")) return "err_ads_missing";
+        if (spec.ads != null && !Templates.has(this, "template-ads.apk")) return "err_ads_missing";
         // four templates: plain, ads, notifications, and both together
         String asset = spec.ads != null
                 ? (spec.notify != null ? "template-notify-ads.apk" : "template-ads.apk")
                 : (spec.notify != null ? "template-notify.apk" : "template.apk");
-        if (!hasAsset(asset)) return spec.notify != null ? "err_notify_missing" : "err_ads_missing";
-        InputStream in = getAssets().open(asset);
-        byte[] template = ApkPackager.readAll(in);
-        in.close();
+        if (!Templates.has(this, asset)) return spec.notify != null ? "err_notify_missing" : "err_ads_missing";
+        byte[] template;
+        try {
+            template = Templates.read(this, asset); // carried encrypted: opened here, in memory
+        } catch (Exception e) {
+            return "err_template";
+        }
         apk = ApkSignerV2.sign(ApkPackager.build(template, spec), keys.key, keys.cert);
         apkName = spec.appName.trim().replaceAll("[\\\\/:*?\"<>|]", "_") + "-" + spec.versionName.trim() + ".apk";
 

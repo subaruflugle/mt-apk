@@ -14,13 +14,15 @@ import javax.crypto.spec.SecretKeySpec;
  * Protected class derives the same key from the installed app's own signature.
  */
 public final class FileCipher {
-    /** Mixed into the key; the template has the same string. */
-    private static final byte[] SALT = "mtapk-file-1".getBytes(StandardCharsets.UTF_8);
-
     public static byte[] key(byte[] certificate) throws Exception {
+        return key(certificate, "mtapk-file-1");
+    }
+
+    /** The same derivation with another label, for the templates MT APK itself carries. */
+    public static byte[] key(byte[] certificate, String salt) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         digest.update(certificate);
-        digest.update(SALT);
+        digest.update(salt.getBytes(StandardCharsets.UTF_8));
         return digest.digest();
     }
 
