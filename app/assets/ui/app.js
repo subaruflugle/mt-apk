@@ -1634,12 +1634,14 @@ function aiSiteCreate() {
     ai.site.url = data.url;
     ai.site.admin = data.admin;
     ai.mood = 'happy';
-    aiSay(aiWord('siteReady') + ' ' + data.url, [
+    // the buttons stay under the last line too, so the link can be opened without copying it
+    var acts = [
       { label: aiWord('openSite'), run: function () { if (bridge.openUrl) bridge.openUrl(data.url); } },
       { label: aiWord('openAdmin'), run: function () { if (bridge.openUrl) bridge.openUrl(data.admin); } },
       { label: aiWord('againSite'), run: function () { ai.step = 'siteName'; aiAsk(); } }
-    ], 'happy');
-    aiSay(aiWord('siteAdmin') + ': ' + data.admin + ' — ' + ai.site.user, [], 'point');
+    ];
+    aiSay(aiWord('siteReady') + ' ' + data.url, acts, 'happy');
+    aiSay(aiWord('siteAdmin') + ': ' + data.admin + ' — ' + ai.site.user, acts, 'point');
   });
 }
 
