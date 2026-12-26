@@ -71,7 +71,7 @@ var T = {
     guide: 'دليل الاستخدام', guideSkip: 'تخطي', guideNext: 'التالي', guideDone: 'تم',
     assistant: 'المساعد', aiQuota: 'المتبقي لك هذا الأسبوع: {left} من {limit} (بناء {builds} · تعديل {updates}) · بيتجدد {date}',
     aiPrivacy: 'الروبوت بيرقص لما يلاقي موسيقى شغالة على الجهاز — مش بيسمع ولا بيسجل حاجة.',
-    aiBuild: 'ابنِ التطبيق', aiIdeaPh: 'اكتب فكرتك: تطبيق أو لعبة، وإيه اللي عايزه فيها.',
+    aiBuild: 'ابنِ التطبيق', aiIdeaPh: 'اكتب فكرتك: تطبيق، لعبة، أو موقع، وإيه اللي عايزه فيها.',
     aiUpdateIdea: 'اكتب إيه اللي عايز تغيّره في المشروع ده.',
     aiAdmin: 'حساب الأدمن: المساعد مفتوح من غير حصة.', aiLoading: 'بجيب حصتك…',
     aiYou: 'سيبها عليك', aiNeedIdea: 'اكتب فكرتك الأول', aiNeedProject: 'اختار المشروع اللي عايز تعدّله',
@@ -175,7 +175,7 @@ var T = {
     guide: 'How to use the app', guideSkip: 'Skip', guideNext: 'Next', guideDone: 'Done',
     assistant: 'Assistant', aiQuota: 'Left this week: {left} of {limit} (builds {builds} · updates {updates}) · resets {date}',
     aiPrivacy: 'The robot only dances when music is playing on the device — it never listens or records.',
-    aiBuild: 'Build the app', aiIdeaPh: 'Describe your idea: an app or a game, and what it should do.',
+    aiBuild: 'Build the app', aiIdeaPh: 'Describe your idea: an app, a game or a website, and what it should do.',
     aiUpdateIdea: 'Describe what you want changed in this project.',
     aiAdmin: 'Admin account: the assistant has no limit.', aiLoading: 'Reading your allowance…',
     aiYou: 'You choose', aiNeedIdea: 'Write your idea first', aiNeedProject: 'Pick the project you want to change',
@@ -1064,6 +1064,14 @@ var AI_COLORS = [
   { id: 'برتقالي', en: 'Orange', css: '#ea580c' }
 ];
 /** The permissions he can tick by name, each with the manifest entries it really needs. */
+/** The three site styles the assistant can build, each with the look it really has. */
+var AI_SITES = [
+  { id: 'app', ar: 'موقع يعرض تطبيق', en: 'App showcase' },
+  { id: 'store', ar: 'متجر منتجات', en: 'Product store' },
+  { id: 'posts', ar: 'موقع منشورات', en: 'Posts site' }
+];
+function aiSiteLabel(st) { return lang === 'ar' ? st.ar : st.en; }
+
 var AI_PERMS = [
   { id: 'الإشعارات', en: 'Notifications', list: ['android.permission.POST_NOTIFICATIONS'] },
   { id: 'المكالمات', en: 'Calls', list: ['android.permission.CALL_PHONE', 'android.permission.READ_PHONE_STATE'] },
@@ -1120,7 +1128,21 @@ var AI_CHANGES = {
 var AI_TEXT = {
   ar: {
     hi: 'أهلاً بيك! أنا مساعد MT APK. عايز تعمل إيه النهاردة؟',
-    newApp: 'تطبيق جديد', updateApp: 'تعديل مشروع',
+    newApp: 'تطبيق جديد', newSite: 'موقع جديد', updateApp: 'تعديل مشروع',
+    siteName: 'اسم الموقع إيه؟ هو اللي هيظهر في العنوان وعلى صفحة الأدمن.',
+    siteNameBad: 'اكتب اسم من حرفين على الأقل.',
+    siteStyle: 'اختار شكل الموقع. التلاتة بيتغيروا من لوحة المالك بعد كده.',
+    siteStyleBad: 'اختار واحد من التلاتة اللي تحت.',
+    siteUser: 'اسم مستخدم الأدمن؟ حروف إنجليزي وأرقام (٣–٢٠ حرف) — ده اللي هتدخل بيه لوحة المالك.',
+    siteUserBad: 'الاسم لازم يكون حروف إنجليزي أو أرقام أو _ ونقطة، من ٣ لـ ٢٠ حرف.',
+    sitePass: 'كلمة المرور؟ ٦ أحرف على الأقل. متنساهاش، هي حساب الأدمن بتاعك.',
+    sitePassBad: 'كلمة المرور لازم ٦ أحرف على الأقل.',
+    siteCreating: 'بجهّز الموقع…',
+    siteReady: 'الموقع جاهز.',
+    siteAdmin: 'لوحة المالك',
+    openSite: 'افتح الموقع', openAdmin: 'لوحة الأدمن', againSite: 'موقع تاني',
+    siteFail: 'مش قادر أعمل الموقع دلوقتي. جرّب تاني.',
+    siteNoLogin: 'لازم تدخل بحسابك في MT APK الأول عشان أعمل موقع.',
     idea: 'تمام. احكيلي فكرتك: تطبيق ولا لعبة، وإيه اللي المفروض يعمله؟',
     name: 'اسم التطبيق إيه؟ لو مش فارقة معاك اكتب «سيبها عليك».',
     pkgBad: 'الاسم لازم يكون زي com.mtapk.myapp — حروف إنجليزي صغيرة وأرقام ونقط.',
@@ -1173,7 +1195,21 @@ var AI_TEXT = {
   },
   en: {
     hi: 'Welcome! I am the MT APK assistant. What are we making today?',
-    newApp: 'A new app', updateApp: 'Change a project',
+    newApp: 'A new app', newSite: 'A new website', updateApp: 'Change a project',
+    siteName: 'What is the site called? That is the name on the page and in the admin.',
+    siteNameBad: 'Type at least two letters.',
+    siteStyle: 'Pick the site style. All three are edited later from the admin page.',
+    siteStyleBad: 'Pick one of the three below.',
+    siteUser: 'Admin username? Latin letters and numbers (3-20) — this is how you log in to the admin.',
+    siteUserBad: 'Use Latin letters, numbers, _ or . — 3 to 20 characters.',
+    sitePass: 'Admin password? At least 6 characters. Do not forget it, it is your admin account.',
+    sitePassBad: 'The password needs at least 6 characters.',
+    siteCreating: 'Setting the site up…',
+    siteReady: 'The site is ready.',
+    siteAdmin: 'Admin page',
+    openSite: 'Open the site', openAdmin: 'Admin page', againSite: 'Another site',
+    siteFail: 'I could not create the site now. Try again.',
+    siteNoLogin: 'Log in to your MT APK account first so I can make a site.',
     idea: 'Tell me the idea: an app or a game, and what it should do.',
     name: 'What is the app called? Type "you pick" if you do not mind.',
     pkgBad: 'Use a name like com.mtapk.myapp — lowercase letters, numbers and dots.',
@@ -1241,6 +1277,7 @@ function aiReset() {
   ai = {
     mode: 'build', project: null, perms: ['إنترنت'], colour: '', splash: '', auto: '', ads: '', notify: '', protect: '',
     size: { w: '', h: '' }, name: '', pkg: '', idea: '', answers: {}, busy: false, step: 'hi',
+    site: { name: '', style: '', user: '', pass: '', url: '', admin: '' },
     design: '', designHtml: '', designData: null, focusScreen: '', prev: null, frame: null,
     photo: '', photoIcon: false, file: null, ownHtml: '', extraPerms: [], adIds: null, pending: '', pct: 0, mood: 'idle',
     queue: '',
@@ -1252,7 +1289,7 @@ function aiOpen() {
   aiReset();
   $('ai-chat').textContent = '';
   aiQuota();
-  aiSay(aiWord('hi'), [aiWord('newApp'), aiWord('updateApp')], 'wave');
+  aiSay(aiWord('hi'), [aiWord('newApp'), aiWord('newSite'), aiWord('updateApp')], 'wave');
   navigateTo('screen-ai');
 }
 
@@ -1394,6 +1431,10 @@ function aiSubmit(text) {
   }
   if (step === 'hi') {
     if (said === aiWord('updateApp')) { ai.mode = 'update'; ai.step = 'project'; return aiAsk(); }
+    if (said === aiWord('newSite')) {
+      if (!user) { aiSay(aiWord('siteNoLogin'), [aiWord('newApp')], 'think'); return; }
+      ai.mode = 'site'; ai.step = 'siteName'; return aiAsk();
+    }
     ai.mode = 'build';
     // typing the idea instead of tapping «تطبيق جديد» still counts
     if (said !== aiWord('newApp')) { ai.idea = said; ai.step = 'name'; return aiAsk(); }
@@ -1495,6 +1536,31 @@ function aiSubmit(text) {
   if (step === 'project') {
     ai.step = 'change'; return aiAsk();
   }
+  if (step === 'siteName') {
+    if (said.length < 2) return aiSay(aiWord('siteNameBad'), [], 'think');
+    ai.site.name = said.slice(0, 60);
+    ai.step = 'siteStyle'; return aiAsk();
+  }
+  if (step === 'siteStyle') {
+    var pickedSite = null;
+    AI_SITES.forEach(function (st) {
+      if (said === aiSiteLabel(st) || said.toLowerCase() === String(st.en).toLowerCase()) pickedSite = st.id;
+    });
+    if (!pickedSite) return aiSay(aiWord('siteStyleBad'), AI_SITES.map(aiSiteLabel), 'think');
+    ai.site.style = pickedSite;
+    ai.step = 'siteUser'; return aiAsk();
+  }
+  if (step === 'siteUser') {
+    var siteUser = said.replace(/\s+/g, '');
+    if (!/^[a-zA-Z0-9_.]{3,20}$/.test(siteUser)) return aiSay(aiWord('siteUserBad'), [], 'think');
+    ai.site.user = siteUser;
+    ai.step = 'sitePass'; return aiAsk();
+  }
+  if (step === 'sitePass') {
+    if (said.length < 6 || said.length > 100) return aiSay(aiWord('sitePassBad'), [], 'think');
+    ai.site.pass = said;
+    return aiSiteCreate();
+  }
   if (step === 'design') {
     if (said === aiWord('build')) return aiGo();
     return aiDesign(said); // any other words are a change to the look
@@ -1519,6 +1585,10 @@ function aiAsk(keepChips) {
     }));
     return;
   }
+  if (step === 'siteName') { aiSay(aiWord('siteName'), []); return; }
+  if (step === 'siteStyle') { aiSay(aiWord('siteStyle'), AI_SITES.map(aiSiteLabel)); return; }
+  if (step === 'siteUser') { aiSay(aiWord('siteUser'), []); return; }
+  if (step === 'sitePass') { aiSay(aiWord('sitePass'), []); return; }
   if (step === 'idea') { aiSay(aiWord('idea'), aiIdeas().concat([aiWord('build')])); return; }
   if (step === 'change') { aiSay(aiWord('change'), [aiWord('build')]); return; }
   if (step === 'name') { aiSay(aiWord('name'), [aiWord('you')]); return; }
@@ -1546,6 +1616,31 @@ function aiAsk(keepChips) {
   if (step === 'ads') { aiSay(aiWord('ads'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
   if (step === 'notify') { aiSay(aiWord('notifyQ'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
   if (step === 'protect') { aiSay(aiWord('protectQ'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
+}
+
+/** Builds the website on the server and hands back its link and its admin page. */
+function aiSiteCreate() {
+  aiSay(aiWord('siteCreating'), [], 'think');
+  ai.busy = true;
+  api('POST', '/site/create', {
+    name: ai.site.name, style: ai.site.style, adminUser: ai.site.user, adminPass: ai.site.pass
+  }, function (error, data) {
+    ai.busy = false;
+    if (error || !data || !data.url) {
+      var why = data && data.message ? data.message : (error === 'login' ? aiWord('siteNoLogin') : aiWord('siteFail'));
+      aiSay(why, [aiWord('newSite')], 'think');
+      return;
+    }
+    ai.site.url = data.url;
+    ai.site.admin = data.admin;
+    ai.mood = 'happy';
+    aiSay(aiWord('siteReady') + ' ' + data.url, [
+      { label: aiWord('openSite'), run: function () { if (bridge.openUrl) bridge.openUrl(data.url); } },
+      { label: aiWord('openAdmin'), run: function () { if (bridge.openUrl) bridge.openUrl(data.admin); } },
+      { label: aiWord('againSite'), run: function () { ai.step = 'siteName'; aiAsk(); } }
+    ], 'happy');
+    aiSay(aiWord('siteAdmin') + ': ' + data.admin + ' — ' + ai.site.user, [], 'point');
+  });
 }
 
 /** The answers, as the server and the design brief want them. */

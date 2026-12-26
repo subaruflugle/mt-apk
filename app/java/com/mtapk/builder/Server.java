@@ -10,6 +10,8 @@ import java.net.URL;
 
 final class Server {
     static final String BASE = "https://mt-apk-updates.adhm60160.workers.dev";
+    /** Websites the assistant builds: their own worker, so a site never touches app updates. */
+    static final String SITES_BASE = "https://mt-apk-sites.adhm60160.workers.dev";
     /** The app's own version code, sent with every call: the server refuses a build older than its minimum. */
     static volatile int versionCode = 1;
     static volatile String versionName = "";

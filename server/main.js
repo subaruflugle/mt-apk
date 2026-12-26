@@ -1,13 +1,10 @@
 // Entry point: subscriptions and one-account-per-device, in front of index.js (cloud save) and worker.js.
 // Plans are activated by the admin after payment; limits are enforced here, not only in the app.
 import base from './index.js';
+import { sites, siteLimit } from './sites.js';
 
-export const PLANS = {
-  week: { days: 7, limit: 10 },
-  month: { days: 30, limit: 15 },
-  year: { days: 365, limit: 300 },
-};
-const FREE_LIMIT = 5;
+import { PLANS, FREE_LIMIT, SITE_LIMITS, AI_LIMITS } from './limits.js';
+export { PLANS, SITE_LIMITS, AI_LIMITS };
 // The app on the phone must be at least this version code; an older one is refused on every call
 // until it updates. It is the version code of the release published with this server code.
 export const MIN_VERSION_CODE = 18;
@@ -17,7 +14,6 @@ const UPDATE_MESSAGE = 'هذا الإصدار من MT APK قديم. حدّث ا�
 // (a full game, its own styles and script, no outside requests) and follows the chosen colour and
 // splash, and its 131k context leaves room for a whole existing project when it rewrites one.
 export const AI_MODEL = '@cf/zai-org/glm-4.7-flash';
-export const AI_LIMITS = { free: 1, week: 2, month: 4, year: 6 };
 const AI_TOKENS = 9000;
 const AI_DESIGN_TOKENS = 9000;
 const AI_DESIGN_DAY = 60;
@@ -40,7 +36,7 @@ async function whoami(request, env) {
 /** Calls the MT APK app makes. An app it made only reads GET /p/:id, so it is never version-checked. */
 export function fromBuilder(path, method) {
   return path.startsWith('/auth/') || path.startsWith('/admin/') || path.startsWith('/billing/') ||
-    path.startsWith('/sync/') || path.startsWith('/ai/') || path === '/install' ||
+    path.startsWith('/sync/') || path.startsWith('/ai/') || path.startsWith('/site/') || path === '/install' ||
     (path.startsWith('/p/') && method !== 'GET');
 }
 
@@ -383,6 +379,13 @@ export default {
       return json({ error: 'update', minVersion: MIN_VERSION_CODE, url: DOWNLOAD, message: UPDATE_MESSAGE }, 426);
     }
     if (path === '/install' && method === 'POST') return install(request, env);
+    // websites the assistant builds: /site/create from the app, /s/<slug>/ for the site itself
+    if (path === '/site/create') {
+      const me = await whoami(request, env);
+      if (!me) return json({ error: 'login' }, 401);
+      return sites(request, env, path, await siteLimit(env, me));
+    }
+    if (path.startsWith('/s/')) return sites(request, env, path);
 
     if (path === '/ai/quota' && method === 'GET') {
       const me = await whoami(request, env);
