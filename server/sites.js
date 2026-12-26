@@ -12,10 +12,13 @@
 import { currentUser, hashPassword } from './accounts.js';
 import { PLANS, SITE_LIMITS } from './limits.js';
 
-const STYLES = ['app', 'store', 'posts'];
+const STYLES = ['app', 'store', 'posts', 'files'];
 const MAX_SITES = 10;          // per MT APK account
 const MAX_DATA = 400000;       // characters of site content
 const MAX_UPLOAD = 2 * 1024 * 1024;
+/* a shared file is the point of the files style: bigger than an icon, still inside a KV value */
+const SHARE_MAX = 10 * 1024 * 1024;
+const SHARE_TOTAL = 200 * 1024 * 1024;
 const SESSION_DAYS = 7;
 
 const json = (data, status = 200) =>
@@ -163,7 +166,9 @@ async function pagesDeploy(env, project, files) {
 function blank(style, name) {
   return {
     name: name,
-    tagline: style === 'store' ? 'منتجات مختارة، توصيل لكل المحافظات' : style === 'posts' ? 'منشورات قصيرة عن الشغل والحياة' : 'تطبيق صغير، شغل كبير',
+    tagline: style === 'store' ? 'منتجات مختارة، توصيل لكل المحافظات'
+      : style === 'posts' ? 'منشورات قصيرة عن الشغل والحياة'
+      : style === 'files' ? 'ارفع ملفك وخد لينك تحميل على طول' : 'تطبيق صغير، شغل كبير',
     icon: '', apk: '', version: '1.0', phone: '',
     features: [
       { t: 'سريع', d: 'بيفتح على طول من غير انتظار.' },
@@ -171,8 +176,96 @@ function blank(style, name) {
       { t: 'خفيف', d: 'مش بياكل مساحة ولا بطارية.' },
       { t: 'بدون إعلانات', d: 'تجربة نضيفة من أولها.' }
     ],
-    products: [], posts: []
+    products: [], posts: [], files: []
   };
+}
+
+
+/* ------------------------------------------------------------------ files: upload, take a link */
+
+const FILES_CSS = `
+body{background:#f3f6fb;color:#1b2430}
+.wrap.fl{max-width:760px}
+.fl .top{background:#fff;border-bottom:1px solid #e2e8f2;padding:14px 16px;margin:-20px -20px 0;border-radius:0}
+.fl .top .hd{display:flex;align-items:center;gap:10px}
+.fl .top .mark{width:38px;height:38px;border-radius:10px;background:#e8f0ff;color:#1d6ff2;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
+.fl .top .mark img{width:100%;height:100%;object-fit:cover}
+.fl .top b{font-size:16px;color:#132038}
+.fl .top .sub{font-size:11.5px;color:#6b7a90;margin-top:2px}
+.fl .up{background:#fff;border:1px solid #e2e8f2;border-radius:14px;padding:20px;margin-top:16px;box-shadow:0 1px 2px rgba(16,32,60,.06)}
+.fl .up .ttl{font-weight:800;font-size:18px;color:#132038;display:flex;align-items:center;gap:8px}
+.fl .up .hint{color:#6b7a90;font-size:12.5px;margin-top:6px}
+.fl .up input[type=file]{display:none}
+.fl .up label.pick{display:block;margin-top:16px;border:1.5px dashed #b9cdf0;background:#f7faff;border-radius:12px;padding:24px;text-align:center;color:#4a5f7d;cursor:pointer;font-size:13px}
+.fl .up label.pick b{display:block;color:#1d6ff2;font-size:15px;margin-bottom:5px}
+.fl .up button{width:100%;margin-top:14px;border:0;border-radius:10px;padding:14px;background:#1d6ff2;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.fl .up button:disabled{opacity:.65}
+.fl .out{margin-top:14px;display:none;background:#f7faff;border:1px solid #d7e3f7;border-radius:10px;padding:12px}
+.fl .out a{display:block;word-break:break-all;color:#1d6ff2;font-size:12.5px;direction:ltr;text-align:left}
+.fl .out .cp{margin-top:10px;width:100%;border:1px solid #c9d9f2;background:#fff;color:#2b4a76;border-radius:8px;padding:10px;font-size:12.5px;cursor:pointer}
+.fl .card{background:#fff;border:1px solid #e2e8f2;border-radius:14px;margin-top:16px;overflow:hidden;box-shadow:0 1px 2px rgba(16,32,60,.06)}
+.fl .card .ttl{font-weight:800;font-size:14px;color:#132038;padding:14px 16px;border-bottom:1px solid #eef2f8}
+.fl .row{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #f0f4fa;text-decoration:none;color:inherit}
+.fl .row:last-child{border-bottom:0}
+.fl .row .th{width:40px;height:40px;border-radius:8px;background:#eef4ff;color:#1d6ff2;display:grid;place-items:center;font-size:10px;font-weight:800;flex:0 0 auto;letter-spacing:.4px}
+.fl .row .nm{min-width:0;flex:1}
+.fl .row h3{font-size:13.5px;color:#132038;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl .row .mt{font-size:11.5px;color:#6b7a90;margin-top:3px}
+.fl .row .dl{flex:0 0 auto;background:#1d6ff2;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:8px 14px;text-decoration:none}
+.fl .empty{padding:18px 16px;color:#6b7a90;font-size:13px}
+.fl .f1{background:#fff;border:1px solid #e2e8f2;border-radius:14px;padding:22px;margin-top:16px;box-shadow:0 1px 2px rgba(16,32,60,.06)}
+.fl .f1 .ic{width:56px;height:56px;border-radius:12px;background:#eef4ff;color:#1d6ff2;display:grid;place-items:center;font-size:12px;font-weight:800;margin-bottom:14px}
+.fl .f1 .nm{font-size:17px;font-weight:800;color:#132038;word-break:break-all}
+.fl .f1 .meta{font-size:12.5px;color:#6b7a90;margin-top:8px}
+.fl .f1 .dl{display:block;margin-top:20px;text-align:center;border-radius:10px;padding:15px;background:#1d6ff2;color:#fff;font-weight:800;font-size:15px;text-decoration:none}
+.fl .foot{margin:18px 0 8px;text-align:center;color:#8a97a8;font-size:11px}
+`;
+
+const CLOUD = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.2 9.4 4.3 4.3 0 0 0 7 19h10.5z"/><path d="M12 12v5"/><path d="m9.5 14.5 2.5-2.5 2.5 2.5"/></svg>';
+
+const filesBytes = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' ميجا' : n >= 1024 ? Math.round(n / 1024) + ' كيلو' : n + ' بايت';
+const filesExt = (name) => { const m = String(name || '').match(/\.([a-z0-9]{1,5})$/i); return m ? m[1].toUpperCase() : 'FILE'; };
+
+/** The front page: drop a file in, take a link out, and the files already there. */
+function publicFiles(site, origin, prefix) {
+  const d = site.data;
+  const here = `${origin}/s/${site.slug}`;
+  return head(d.name || 'ملفات', FILES_CSS) +
+    `<div class="wrap fl"><div class="top"><div class="hd">` +
+    `<div class="mark">${d.icon ? `<img src="${esc(asset(d.icon, origin))}" alt="">` : CLOUD}</div>` +
+    `<div><b>${esc(d.name || 'ملفات')}</b><div class="sub">${esc(d.tagline || '')}</div></div></div></div>` +
+    `<div class="up"><div class="ttl">${CLOUD} ارفع ملفك</div><div class="hint">أي ملف لحد ١٠ ميجا. هتاخد لينك تحميل جاهز في ثانية.</div>` +
+    `<label class="pick" for="f"><b>اختار ملف من جهازك</b><span id="nm">لسه مفيش ملف مختار</span></label>` +
+    `<input type="file" id="f"><button type="button" id="b">ارفع وخد اللينك</button>` +
+    `<div class="out" id="o"><a id="lk" href="#"></a><button type="button" class="cp" id="cp">انسخ اللينك</button></div></div>` +
+    `<div class="card"><div class="ttl">الملفات المرفوعة</div><div id="l"><div class="empty">بيتحمّل…</div></div></div>` +
+    foot(site.slug, origin) + `</div>` +
+    `<script>(function(){var API=${JSON.stringify(here)};var f=document.getElementById('f'),b=document.getElementById('b'),o=document.getElementById('o'),lk=document.getElementById('lk'),nm=document.getElementById('nm'),l=document.getElementById('l');` +
+    `function size(n){return n>=1048576?(n/1048576).toFixed(1)+' ميجا':n>=1024?Math.round(n/1024)+' كيلو':n+' بايت'}` +
+    `function ext(n){return String(n||'').split('.').pop().slice(0,4).toUpperCase()}` +
+    `function load(){fetch(API+'/api/files').then(function(r){return r.json()}).then(function(d){if(!d.files||!d.files.length){l.innerHTML='<div class="empty">مفيش ملفات لسه. ارفع أول واحد.</div>';return}` +
+    `l.innerHTML=d.files.map(function(x){return '<div class="row"><div class="th">'+ext(x.name)+'</div><div class="nm"><h3>'+x.name.replace(/[<>&"]/g,'')+'</h3><div class="mt">'+size(x.size)+' · '+new Date(x.created).toLocaleDateString('ar-EG')+'</div></div><a class="dl" href="'+API+'/p/'+x.id+'">تحميل</a></div>'}).join('')})}` +
+    `f.onchange=function(){nm.textContent=f.files[0]?f.files[0].name+' · '+size(f.files[0].size):'لسه مفيش ملف مختار'};` +
+    `b.onclick=function(){var file=f.files[0];if(!file){alert('اختار ملف الأول');return}b.disabled=true;b.textContent='بيرفع…';var r=new FileReader();r.onload=function(){` +
+    `fetch(API+'/api/share',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:file.name,type:file.type,data:String(r.result).split(',')[1]})}).then(function(x){return x.json()}).then(function(d){` +
+    `b.disabled=false;b.textContent='ارفع وخد اللينك';if(!d.url){alert(d.message||'الرفع فشل');return}o.style.display='block';lk.href=d.url;lk.textContent=d.url;load()}).catch(function(){b.disabled=false;b.textContent='ارفع وخد اللينك';alert('الرفع فشل')})};r.readAsDataURL(file)};` +
+    `document.getElementById('cp').onclick=function(){var t=lk.textContent;if(navigator.clipboard)navigator.clipboard.writeText(t);this.textContent='اتنسخ'};load()})();</script></body></html>`;
+}
+
+/** One file: what it is, how big, and the button that takes it. */
+function publicFile(site, id, origin) {
+  const d = site.data;
+  const f = (d.files || []).find((x) => x && x.id === id);
+  const top = `<div class="wrap fl"><div class="top"><div class="hd">` +
+    `<div class="mark">${d.icon ? `<img src="${esc(asset(d.icon, origin))}" alt="">` : CLOUD}</div>` +
+    `<div><b>${esc(d.name || 'ملفات')}</b><div class="sub">${esc(d.tagline || '')}</div></div></div></div>`;
+  if (!f) return head(d.name || 'ملفات', FILES_CSS) + top + `<div class="card"><div class="empty">الملف ده مش موجود.</div></div>` + foot(site.slug, origin) + `</div></body></html>`;
+  return head(d.name || 'ملفات', FILES_CSS) + top +
+    `<div class="f1"><div class="ic">${esc(filesExt(f.name))}</div><div class="nm">${esc(f.name)}</div>` +
+    `<div class="meta">${filesBytes(f.size || 0)} · ${esc(filesExt(f.name))}${f.type ? ' · ' + esc(f.type) : ''}<br>اترفع في ${new Date(f.created || Date.now()).toLocaleDateString('ar-EG')}</div>` +
+    `<a class="dl" href="${origin}/s/${site.slug}/d/${esc(f.id)}" download>تحميل الملف</a></div>` +
+    `<div class="card"><div class="ttl">باقي الملفات</div><a class="row" href="${origin}/s/${site.slug}/"><div class="th">ALL</div><div class="nm"><h3>كل الملفات على الموقع</h3><div class="mt">ارجع للصفحة الرئيسية</div></div></a></div>` +
+    foot(site.slug, origin) + `</div></body></html>`;
 }
 
 /* ------------------------------------------------------------------ shared look */
@@ -362,7 +455,8 @@ function publicPost(site, id, origin, prefix) {
 function publicPage(site, origin, prefix) {
   const base = origin || '', pre = prefix || '';
   return site.style === 'store' ? publicStore(site, base, pre)
-    : site.style === 'posts' ? publicPosts(site, base, pre) : publicApp(site, base, pre);
+    : site.style === 'posts' ? publicPosts(site, base, pre)
+    : site.style === 'files' ? publicFiles(site, base, pre) : publicApp(site, base, pre);
 }
 
 /** Every file of a site: its front page and one page for each product or post. */
@@ -492,9 +586,14 @@ function render() {
     h += pick('لوجو المجلة', 'icon', d.icon);
     h += '<div class="card item"><div class="hd2"><b>المنشورات</b><button class="del" style="color:#60a5fa" onclick="addPost()">+ منشور</button></div><div id="list"></div></div>';
   }
+  if (SITE.style === 'files') {
+    h += pick('لوجو الموقع', 'icon', d.icon);
+    h += '<div class="card item"><div class="hd2"><b>الملفات</b><span class="muted" style="font-size:12px">' + filesBytes((d.files || []).reduce(function (n, f) { return n + (f.size || 0); }, 0)) + ' من ٢٠٠ ميجا</span></div><div id="list"></div></div>';
+  }
   el('form').innerHTML = h;
   if (SITE.style === 'store') paintProducts();
   if (SITE.style === 'posts') paintPosts();
+  if (SITE.style === 'files') paintFiles();
   [].forEach.call(document.querySelectorAll('[data-up]'), function (inp) {
     inp.onchange = function () { upload(inp.files[0], inp.getAttribute('data-up')); };
   });
@@ -535,7 +634,16 @@ function paintPosts() {
   }).join('') || '<div class="muted" style="font-size:12px">مفيش منشورات لسه.</div>';
   [].forEach.call(document.querySelectorAll('[data-up]'), function (inp) { inp.onchange = function () { upload(inp.files[0], inp.getAttribute('data-up')); }; });
 }
-function delItem(kind, i) { data[kind].splice(i, 1); if (kind === 'products') paintProducts(); else paintPosts(); }
+function paintFiles() {
+  var total = 0;
+  el('list').innerHTML = (data.files || []).map(function (f, i) {
+    total += f.size || 0;
+    return '<div class="item"><div class="hd2"><b>' + esc(f.name || 'ملف') + '</b><button class="del" onclick="delItem(\'files\',' + i + ')">حذف</button></div>' +
+      '<div class="muted" style="font-size:12px">' + filesBytes(f.size || 0) + ' · ' + new Date(f.created).toLocaleDateString('ar-EG') + '</div></div>';
+  }).join('') || '<div class="muted" style="font-size:12px">مفيش ملفات لسه. الزوار هيرفعوا من الصفحة.</div>';
+}
+function filesBytes(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' ميجا' : n >= 1024 ? Math.round(n / 1024) + ' كيلو' : (n || 0) + ' بايت'; }
+function delItem(kind, i) { data[kind].splice(i, 1); if (kind === 'products') paintProducts(); else if (kind === 'files') paintFiles(); else paintPosts(); }
 function collect() {
   data.name = el('name').value.trim();
   data.tagline = el('tagline').value.trim();
@@ -711,10 +819,48 @@ export async function sites(request, env, path, limit) {
   const item = rest.match(/^p\/([a-zA-Z0-9_-]{1,24})\/?$/);
   if (item && method === 'GET') {
     const page = site.style === 'store' ? publicProduct(site, item[1], url.origin, `/s/${slug}`)
-      : site.style === 'posts' ? publicPost(site, item[1], url.origin, `/s/${slug}`) : null;
+      : site.style === 'posts' ? publicPost(site, item[1], url.origin, `/s/${slug}`)
+      : site.style === 'files' ? publicFile(site, item[1], url.origin) : null;
     return page ? html(page) : html(head('مش موجود') + '<div class="wrap"><div class="empty" style="margin-top:40px">الصفحة مش موجودة.</div></div></body></html>', 404);
   }
   if (rest === 'admin') return method === 'GET' ? html(adminPage(site)) : json({ error: 'method' }, 405);
+
+  if (rest === 'api/files' && method === 'GET') {
+    const files = (site.data.files || []).map((f) => ({ id: f.id, name: f.name, size: f.size, type: f.type, created: f.created }));
+    return json({ files, total: files.reduce((n, f) => n + (f.size || 0), 0) });
+  }
+  if (rest === 'api/share' && method === 'POST') {
+    if (site.style !== 'files') return json({ error: 'not_files' }, 400);
+    const body = await request.json().catch(() => ({}));
+    const raw = String(body.data || '');
+    if (!raw) return json({ error: 'bad_request', message: 'مفيش ملف مرفوع' }, 400);
+    let bytes;
+    try { bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)); } catch (e) { return json({ error: 'bad_request' }, 400); }
+    if (!bytes.byteLength) return json({ error: 'bad_request', message: 'الملف فاضي' }, 400);
+    if (bytes.byteLength > SHARE_MAX) return json({ error: 'too_big', message: 'الملف أكبر من ١٠ ميجا' }, 413);
+    const used = (site.data.files || []).reduce((n, f) => n + (f.size || 0), 0);
+    if (used + bytes.byteLength > SHARE_TOTAL) return json({ error: 'full', message: 'مساحة الموقع امتلت. صاحبه لازم يمسح ملفات.' }, 413);
+    const name = String(body.name || 'file').slice(0, 120).replace(/[\\/]/g, '-');
+    const type = String(body.type || 'application/octet-stream').slice(0, 100);
+    const id = random(8);
+    await env.APPS.put(`share:${slug}:${id}`, bytes, { metadata: { type, name, size: bytes.byteLength } });
+    site.data.files = [{ id, name, size: bytes.byteLength, type, created: Date.now() }].concat(site.data.files || []).slice(0, 200);
+    await env.DB.prepare('UPDATE sites SET data = ?, updated = ? WHERE slug = ?').bind(JSON.stringify(site.data), Date.now(), slug).run();
+    return json({ id, url: `${url.origin}/s/${slug}/p/${id}`, name, size: bytes.byteLength });
+  }
+  const dl = rest.match(/^d\/([0-9a-f]{16})$/);
+  if (dl && method === 'GET') {
+    const got = await env.APPS.getWithMetadata(`share:${slug}:${dl[1]}`, 'arrayBuffer');
+    if (!got || !got.value) return json({ error: 'not_found' }, 404);
+    const meta = got.metadata || {};
+    return new Response(got.value, {
+      headers: {
+        'content-type': meta.type || 'application/octet-stream',
+        'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(meta.name || 'file')}`,
+        'cache-control': 'public, max-age=31536000, immutable',
+      },
+    });
+  }
 
   if (rest === 'api/login' && method === 'POST') {
     const body = await request.json().catch(() => ({}));
@@ -739,6 +885,10 @@ export async function sites(request, env, path, limit) {
     if (!data) return json({ error: 'bad_request' }, 400);
     const text = JSON.stringify(data);
     if (text.length > MAX_DATA) return json({ error: 'too_big', message: 'المحتوى كبير أوي' }, 413);
+    if (site.style === 'files') {
+      const kept = new Set((data.files || []).map((f) => f.id));
+      for (const old of (site.data.files || [])) if (!kept.has(old.id)) await env.APPS.delete(`share:${slug}:${old.id}`);
+    }
     await env.DB.prepare('UPDATE sites SET data = ?, name = ?, updated = ? WHERE slug = ?')
       .bind(text, String(data.name || site.name).slice(0, 60), Date.now(), slug).run();
     if (site.pages) {
@@ -777,4 +927,4 @@ export async function sites(request, env, path, limit) {
   return json({ error: 'not_found' }, 404);
 }
 
-export { publicPage, adminPage, blank };
+export { publicPage, publicFile, adminPage, blank };

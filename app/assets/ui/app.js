@@ -93,6 +93,7 @@ var T = {
     siteTplApp: 'موقع يعرض تطبيق', siteTplAppSub: 'صفحة لتطبيقك فيها اللينك والتحميل',
     siteTplStore: 'متجر منتجات', siteTplStoreSub: 'منتجات بصور وأسعار وصفحة لكل منتج',
     siteTplPosts: 'موقع منشورات', siteTplPostsSub: 'منشورات ومقالات مرتبة تحت بعض',
+    siteTplFiles: 'موقع رفع ملفات', siteTplFilesSub: 'ارفع ملف وخد لينك تحميل، زي ميديا فاير',
     siteNameLabel: 'الاسم الظاهر على الموقع', siteNamePh: 'مثال: مجلة سطر', siteNameHint: 'ده اللي هيظهر في العنوان وعلى صفحة المالك.',
     siteDomainLabel: 'اسم الدومين', siteDomainHint: 'حروف إنجليزي صغيرة وأرقام وشرطات، ويبدأ وينتهي بحرف أو رقم.',
     siteDomainBad: 'الدومين لازم ٣–٤٠ حرف: حروف إنجليزي صغيرة وأرقام وشرطات، ويبدأ وينتهي بحرف أو رقم.',
@@ -213,6 +214,7 @@ var T = {
     siteTplApp: 'App showcase', siteTplAppSub: 'One page for your app with its link and download',
     siteTplStore: 'Product store', siteTplStoreSub: 'Products with pictures, prices and a page each',
     siteTplPosts: 'Posts site', siteTplPostsSub: 'Posts and articles one under the other',
+    siteTplFiles: 'File sharing', siteTplFilesSub: 'Upload a file, take a download link, like MediaFire',
     siteNameLabel: 'The name shown on the site', siteNamePh: 'For example: Satr Journal', siteNameHint: 'This is what appears in the title and on the admin page.',
     siteDomainLabel: 'Domain name', siteDomainHint: 'Lowercase letters, numbers and dashes; it starts and ends with a letter or number.',
     siteDomainBad: 'The domain must be 3-40 characters: lowercase letters, numbers and dashes, starting and ending with a letter or number.',
@@ -1147,7 +1149,8 @@ var AI_COLORS = [
 var AI_SITES = [
   { id: 'app', ar: 'موقع يعرض تطبيق', en: 'App showcase' },
   { id: 'store', ar: 'متجر منتجات', en: 'Product store' },
-  { id: 'posts', ar: 'موقع منشورات', en: 'Posts site' }
+  { id: 'posts', ar: 'موقع منشورات', en: 'Posts site' },
+  { id: 'files', ar: 'موقع رفع ملفات', en: 'File sharing' }
 ];
 function aiSiteLabel(st) { return lang === 'ar' ? st.ar : st.en; }
 
