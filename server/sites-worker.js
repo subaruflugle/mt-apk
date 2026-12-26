@@ -16,7 +16,7 @@ const json = (data, status = 200) =>
  */
 async function version(env) {
   const CACHE = 'release:latest';
-  const fresh = async (v) => v && v.version && Date.now() - (v.at || 0) < 10 * 60 * 1000;
+  const fresh = async (v) => v && v.version && Date.now() - (v.at || 0) < 5 * 60 * 1000;
   let kept = null;
   try { kept = await env.APPS.get(CACHE, 'json'); } catch (e) { kept = null; }
   if (await fresh(kept)) return json(kept);
@@ -38,6 +38,35 @@ async function version(env) {
   return json(kept || { version: 0, url: '' });
 }
 
+/**
+ * The newest APK itself, streamed through this worker.
+ *
+ * A redirect would put the release host in the phone's address bar, so the bytes come back from
+ * here instead, with an Android content type and the file's own name.
+ */
+async function apk(env) {
+  const v = await version(env);
+  let info = null;
+  try { info = await v.json(); } catch (e) { info = null; }
+  if (!info || !info.url) return json({ error: 'no_release' }, 502);
+  let up;
+  try {
+    up = await fetch(info.url, { redirect: 'follow', headers: { 'user-agent': 'mt-apk-sites' } });
+  } catch (e) {
+    return json({ error: 'release_unreachable' }, 502);
+  }
+  if (!up.ok || !up.body) return json({ error: 'release_unreachable' }, 502);
+  const headers = {
+    'content-type': 'application/vnd.android.package-archive',
+    'content-disposition': 'attachment; filename="mt-apk.apk"',
+    'cache-control': 'public, max-age=300',
+    'x-mtapk-version': String(info.version || ''),
+  };
+  const length = up.headers.get('content-length');
+  if (length) headers['content-length'] = length;
+  return new Response(up.body, { status: 200, headers });
+}
+
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
@@ -50,6 +79,8 @@ export default {
     if (path === '/sites/mine' || path.startsWith('/sites/')) return sites(request, env, path);
     if (path.startsWith('/s/')) return sites(request, env, path);
     if (path === '/version') return version(env);
+    // the download button on our own site: the newest APK, straight from us, never a stale copy
+    if (path === '/apk') return apk(env);
     if (path === '/') return json({ ok: true, what: 'mt-apk-sites' });
     return json({ error: 'not_found' }, 404);
   },
