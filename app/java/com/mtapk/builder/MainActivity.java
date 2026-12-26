@@ -542,7 +542,8 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openUrl(String s, String url) {
-            if (!ok(s) || !(url.startsWith("https://wa.me/") || url.startsWith("https://mtapk.pages.dev"))) return;
+            if (!ok(s) || !(url.startsWith("https://wa.me/") || url.startsWith("https://mtapk.pages.dev")
+                    || url.startsWith("https://console.firebase.google.com/"))) return;
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             } catch (Exception e) {

@@ -385,6 +385,15 @@
                         <button type="button" data-nfile="web" class="btn-press w-full py-3 rounded-xl bg-card border border-borderSubtle text-ink text-sm font-bold" data-i18n="notifyPick">ارفع google-services.json</button>
                         <input id="web-notify-file" type="file" accept="application/json,.json" class="hidden">
                         <p id="web-notify-state" class="text-[11px] text-muted leading-relaxed">مفيش ملف لسه — ارفع الملف أو الصق القيم.</p>
+                        <button type="button" data-nhelp="web" class="w-full text-xs font-bold text-muted underline" data-i18n="notifyHelp">مش عارف تجيب الملف؟</button>
+                        <div id="web-notify-help" class="hidden space-y-2 bg-card border border-borderSubtle rounded-xl p-3">
+                            <p class="text-[11px] text-ink leading-relaxed" data-i18n="notifyStep1">١. اعمل مشروع فايربيز من console.firebase.google.com — ببلاش.</p>
+                            <p class="text-[11px] text-ink leading-relaxed" data-i18n="notifyStep2">٢. جوّاه: Add app ← Android، وحط الباكدج اللي تحت ده بالظبط.</p>
+                            <p id="web-notify-help-pkg" class="text-[11px] font-mono text-brand break-all" dir="ltr"></p>
+                            <p class="text-[11px] text-ink leading-relaxed" data-i18n="notifyStep3">٣. بعد ما تسجّل التطبيق، نزّل google-services.json من إعدادات المشروع ← Your apps.</p>
+                            <p class="text-[11px] text-ink leading-relaxed" data-i18n="notifyStep4">٤. ارفع الملف هنا، أو الصق القيم اللي جواه.</p>
+                            <button type="button" data-nopen="web" class="btn-press w-full py-2.5 rounded-xl bg-brand text-white text-sm font-bold" data-i18n="notifyOpen">افتح فايربيز</button>
+                        </div>
                         <button type="button" data-npaste="web" class="w-full text-xs font-bold text-brand" data-i18n="notifyPaste">أو الصق القيم بنفسك</button>
                         <div id="web-notify-values" class="hidden space-y-2">
                             <div class="space-y-1.5">
@@ -742,6 +751,15 @@
                         <button type="button" data-nfile="html" class="btn-press w-full py-3 rounded-xl bg-card border border-borderSubtle text-ink text-sm font-bold" data-i18n="notifyPick">ارفع google-services.json</button>
                         <input id="html-notify-file" type="file" accept="application/json,.json" class="hidden">
                         <p id="html-notify-state" class="text-[11px] text-muted leading-relaxed">مفيش ملف لسه — ارفع الملف أو الصق القيم.</p>
+                        <button type="button" data-nhelp="html" class="w-full text-xs font-bold text-muted underline" data-i18n="notifyHelp">مش عارف تجيب الملف؟</button>
+                        <div id="html-notify-help" class="hidden space-y-2 bg-card border border-borderSubtle rounded-xl p-3">
+                            <p class="text-[11px] text-ink leading-relaxed" data-i18n="notifyStep1">١. اعمل مشروع فايربيز من console.firebase.google.com — ببلاش.</p>
+                            <p class="text-[11px] text-ink leading-relaxed" data-i18n="notifyStep2">٢. جوّاه: Add app ← Android، وحط الباكدج اللي تحت ده بالظبط.</p>
+                            <p id="html-notify-help-pkg" class="text-[11px] font-mono text-brand break-all" dir="ltr"></p>
+                            <p class="text-[11px] text-ink leading-relaxed" data-i18n="notifyStep3">٣. بعد ما تسجّل التطبيق، نزّل google-services.json من إعدادات المشروع ← Your apps.</p>
+                            <p class="text-[11px] text-ink leading-relaxed" data-i18n="notifyStep4">٤. ارفع الملف هنا، أو الصق القيم اللي جواه.</p>
+                            <button type="button" data-nopen="html" class="btn-press w-full py-2.5 rounded-xl bg-brand text-white text-sm font-bold" data-i18n="notifyOpen">افتح فايربيز</button>
+                        </div>
                         <button type="button" data-npaste="html" class="w-full text-xs font-bold text-brand" data-i18n="notifyPaste">أو الصق القيم بنفسك</button>
                         <div id="html-notify-values" class="hidden space-y-2">
                             <div class="space-y-1.5">

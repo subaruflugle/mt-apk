@@ -39,6 +39,12 @@ var T = {
     notifyAppId: 'معرّف التطبيق (App ID)', notifyKey: 'مفتاح API', notifyProject: 'اسم المشروع (Project ID)',
     notifySender: 'رقم المشروع (Sender ID)',
     notifyApi: 'في كود صفحتك: MTNotify.getToken() ترجّع التوكن، وwindow.onMTToken(token) بتتنادى لما يوصل.',
+    notifyHelp: 'مش عارف تجيب الملف؟', notifyOpen: 'افتح فايربيز',
+    notifyStep1: '١. اعمل مشروع فايربيز من console.firebase.google.com — ببلاش.',
+    notifyStep2: '٢. جوّاه: Add app ← Android، وحط الباكدج اللي تحت ده بالظبط.',
+    notifyStep3: '٣. بعد ما تسجّل التطبيق، نزّل google-services.json من إعدادات المشروع ← Your apps.',
+    notifyStep4: '٤. ارفع الملف هنا، أو الصق القيم اللي جواه.',
+    notifyHelpPkg: 'اكتب الباكدج في النموذج الأول، وهو اللي هتحطه في فايربيز.',
     notifyBad: 'الملف ده مش google-services.json صالح.',
     notifyPkg: 'الملف لمشروع مسجّل باسم {found}، مش {wanted}. ضيف الباكدج بتاعك في فايربيز ونزّل الملف تاني.',
     notifyIncomplete: 'الملف ناقص: لازم يكون فيه app id ومفتاح API وproject.',
@@ -130,6 +136,12 @@ var T = {
     notifyReady: 'Ready: project {p}.',
     notifyAppId: 'App ID', notifyKey: 'API key', notifyProject: 'Project ID', notifySender: 'Sender ID',
     notifyApi: 'In your page: MTNotify.getToken() returns the token, and window.onMTToken(token) is called when it arrives.',
+    notifyHelp: 'Not sure how to get the file?', notifyOpen: 'Open Firebase',
+    notifyStep1: '1. Create a Firebase project at console.firebase.google.com — free.',
+    notifyStep2: '2. In it: Add app, then Android, and use exactly this package.',
+    notifyStep3: '3. After registering, download google-services.json from project settings, Your apps.',
+    notifyStep4: '4. Upload it here, or paste the values from it.',
+    notifyHelpPkg: 'Type the package in the form first; that is what you register in Firebase.',
     notifyBad: 'That is not a valid google-services.json.',
     notifyPkg: 'The file is for {found}, not {wanted}. Add your package in Firebase and download it again.',
     notifyIncomplete: 'The file is missing the app id, the API key or the project.',
@@ -770,6 +782,8 @@ function renderNotify(p) {
   var filled = v.appId && v.apiKey && v.projectId && v.senderId;
   $(p + '-notify-state').textContent = filled ? t('notifyReady').replace('{p}', notifyUi[p].label || v.projectId)
     : t('notifyNone');
+  var pkg = $(p + '-pkg').value.trim();
+  $(p + '-notify-help-pkg').textContent = pkg || t('notifyHelpPkg');
 }
 function fillNotify(p, config) {
   notifyUi[p] = { label: '', bucket: config ? config.storageBucket || '' : '' };
@@ -848,6 +862,15 @@ function readGoogleServices(p, text) {
   });
   all('[data-npaste="' + p + '"]', function (b) {
     b.addEventListener('click', function () { $(p + '-notify-values').classList.toggle('hidden'); });
+  });
+  all('[data-nhelp="' + p + '"]', function (b) {
+    b.addEventListener('click', function () { $(p + '-notify-help').classList.toggle('hidden'); });
+  });
+  all('[data-nopen="' + p + '"]', function (b) {
+    b.addEventListener('click', function () {
+      // the page where the file is downloaded: project settings, Your apps
+      if (bridge) bridge.openUrl('https://console.firebase.google.com/project/_/settings/general');
+    });
   });
   ['appid', 'key', 'project', 'sender'].forEach(function (f) {
     $(p + '-notify-' + f).addEventListener('input', function () { renderNotify(p); });
