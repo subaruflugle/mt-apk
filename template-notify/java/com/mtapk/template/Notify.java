@@ -112,7 +112,7 @@ final class Notify {
         FirebaseApp app = ensure(context);
         if (app == null) return;
         try {
-            FirebaseMessaging.getInstance(app).getToken().addOnCompleteListener(new OnCompleteListener<String>() {
+            FirebaseMessaging.getInstance().getToken().addOnCompleteListener(new OnCompleteListener<String>() {
                 @Override
                 public void onComplete(Task<String> task) {
                     if (task.isSuccessful()) saved(context, task.getResult());
