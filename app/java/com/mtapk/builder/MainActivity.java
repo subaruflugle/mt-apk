@@ -157,6 +157,8 @@ public class MainActivity extends Activity {
         super.onResume();
         resumed = true;
         ui.postDelayed(watchMusic, 1200);
+        // a phone left open all day still hears about a new release (Updater throttles this itself)
+        Updater.check(this);
     }
 
     @Override

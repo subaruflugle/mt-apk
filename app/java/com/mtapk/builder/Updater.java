@@ -17,9 +17,19 @@ import java.net.URL;
 /**
  * On start: if GitHub has a newer release (tag build-N), the app offers it. Nothing is installed
  * unless the user picks «تحديث مباشر»; the other choice opens the site.
+ *
+ * The tag is read from the releases page's redirect first, because GitHub's API answers only 60
+ * requests an hour per address and a phone behind a carrier's shared address used to get nothing
+ * back at all, silently. The API is still tried second, in case the redirect ever changes.
  */
 final class Updater {
     private static final String LATEST = "https://api.github.com/repos/subaruflugle/mt-apk/releases/latest";
+    private static final String LATEST_PAGE = "https://github.com/subaruflugle/mt-apk/releases/latest";
+    private static final String TAG = "https://github.com/subaruflugle/mt-apk/releases/tag/build-";
+    private static final String DOWNLOAD = "https://github.com/subaruflugle/mt-apk/releases/download/build-";
+    /** A phone left open all day still hears about a release: one look every ten minutes at most. */
+    private static final long EVERY = 10 * 60 * 1000L;
+    private static volatile long looked;
     /** The newer release found on this start, as {"version":N,"url":"…"}, or null. */
     private static volatile String found;
     private static volatile boolean looking;
@@ -30,31 +40,64 @@ final class Updater {
 
     static void check(final Activity activity) {
         if (looking) return;
+        if (looked != 0 && System.currentTimeMillis() - looked < EVERY) return;
         looking = true;
+        looked = System.currentTimeMillis();
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    JSONObject release = new JSONObject(new String(get(LATEST), "UTF-8"));
-                    int latest = Integer.parseInt(release.getString("tag_name").replace("build-", ""));
                     int current = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionCode;
-                    if (latest <= current) return;
-                    JSONArray assets = release.getJSONArray("assets");
-                    for (int i = 0; i < assets.length(); i++) {
-                        String url = assets.getJSONObject(i).getString("browser_download_url");
-                        if (url.endsWith(".apk")) {
-                            found = new JSONObject().put("version", latest).put("url", url).toString();
-                            if (activity instanceof MainActivity) ((MainActivity) activity).offerUpdate(found);
-                            return;
+                    int latest = 0;
+                    String url = null;
+                    int fromPage = tagFromPage();
+                    if (fromPage > 0) {
+                        latest = fromPage;
+                        url = DOWNLOAD + fromPage + "/mt-apk.apk";
+                    } else {
+                        JSONObject release = new JSONObject(new String(get(LATEST), "UTF-8"));
+                        latest = Integer.parseInt(release.getString("tag_name").replace("build-", ""));
+                        JSONArray assets = release.getJSONArray("assets");
+                        for (int i = 0; i < assets.length(); i++) {
+                            String asset = assets.getJSONObject(i).getString("browser_download_url");
+                            if (asset.endsWith(".apk")) {
+                                url = asset;
+                                break;
+                            }
                         }
                     }
+                    if (latest <= current || url == null) return;
+                    found = new JSONObject().put("version", latest).put("url", url).toString();
+                    if (activity instanceof MainActivity) ((MainActivity) activity).offerUpdate(found);
                 } catch (Exception ignored) {
-                    // offline or no release yet: try again next start
+                    // offline or no release yet: try again on the next start
                 } finally {
                     looking = false;
                 }
             }
         }).start();
+    }
+
+    /** The number in build-N, read from where GitHub's releases page sends the browser. */
+    private static int tagFromPage() {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(LATEST_PAGE).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(15000);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", "MT APK");
+            if (c.getResponseCode() / 100 != 3) return 0;
+            String where = c.getHeaderField("Location");
+            if (where == null) return 0;
+            int at = where.lastIndexOf("/releases/tag/build-");
+            if (at < 0) return 0;
+            return Integer.parseInt(where.substring(at + "/releases/tag/build-".length()).trim());
+        } catch (Exception e) {
+            return 0;
+        } finally {
+            if (c != null) c.disconnect();
+        }
     }
 
     /** The user picked the direct install: download the newer release and hand it to the installer. */
