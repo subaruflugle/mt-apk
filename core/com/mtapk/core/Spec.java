@@ -27,6 +27,8 @@ public class Spec {
     public boolean protect;
     /** The key for that, derived from the app's signing certificate by the builder; null when protect is off. */
     public byte[] protectKey;
+    /** SHA-256 of that certificate, as hex: the template refuses to run when its own differs. */
+    public String signatureHash;
 
     /** Ad network settings: AdMob or Start.io. Every unit id is optional, empty means that kind is off. */
     public static class Ads {

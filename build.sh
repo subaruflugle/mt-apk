@@ -11,6 +11,12 @@ VERSION_CODE=${BUILD_VERSION_CODE:-$VERSION_CODE}
 export KEYSTORE_PASSWORD
 SDK=/usr/lib/android-sdk/platforms/android-23/android.jar
 OUT=build; rm -rf "$OUT"; mkdir -p "$OUT"
+# the certificate this build is signed with: MT APK refuses to run when its own differs
+mkdir -p "$OUT/sign/com/mtapk/builder"
+CERT_HASH=$(keytool -list -v -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null \
+  | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1 | tr -d ':' | tr 'a-f' 'A-F')
+printf 'package com.mtapk.builder;\n\n/** Written by build.sh: the certificate this build is signed with. */\nfinal class Sign {\n    static final String SHA256 = "%s";\n}\n' "$CERT_HASH" > "$OUT/sign/com/mtapk/builder/Sign.java"
+[ -n "$CERT_HASH" ] && echo "signing certificate: $CERT_HASH" || echo "note: no certificate hash, the tamper check is off"
 DX=$(command -v dalvik-exchange || command -v dx)
 
 compile() { # name sourceDirs... (writes $OUT/name/classes.dex)
@@ -45,7 +51,7 @@ if [ -f ads-out/template-ads.apk ]; then cp ads-out/template-ads.apk "$OUT/asset
 if [ -f ads-out/template-notify.apk ]; then cp ads-out/template-notify.apk "$OUT/assets/template-notify.apk"; else echo "note: no notifications template, building without notifications"; fi
 if [ -f ads-out/template-notify-ads.apk ]; then cp ads-out/template-notify-ads.apk "$OUT/assets/template-notify-ads.apk"; else echo "note: no notifications+ads template"; fi
 link app app/AndroidManifest.xml "$OUT/res" -A "$OUT/assets" --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
-compile app app/java core "$OUT/app/gen"
+compile app app/java core "$OUT/app/gen" "$OUT/sign"
 (cd "$OUT/app" && zip -q -j base.apk classes.dex)
 zipalign -f 4 "$OUT/app/base.apk" "$OUT/app/aligned.apk"
 apksigner sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASSWORD --out "$OUT/mt-apk.apk" "$OUT/app/aligned.apk"

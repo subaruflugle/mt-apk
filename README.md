@@ -30,13 +30,23 @@
 
 ## Protecting the file
 
-- **حماية الملف** (HTML apps only, off by default): the page is stored in the APK encrypted (AES-256-GCM,
-  `assets/site/app.bin`), and the app decrypts it into memory when it opens. Unpacking the APK no longer
-  gives you a readable `index.html`.
-- The key is not in the APK: it is derived from the certificate the app is signed with (SHA-256 of the
+- **حماية الملف** (off by default): in an HTML app the page is stored encrypted (AES-256-GCM in
+  `assets/site/app.bin`) and decrypted into memory when the app opens, so unpacking the APK no longer
+  gives you a readable `index.html`. In a website app there is no local file, so the switch only turns on
+  the tamper gate below.
+- The key is not in the APK: it comes from the certificate the app is signed with (SHA-256 of the
   certificate plus a constant), and the template derives the same key from its own signature at runtime
   (`template/java/com/mtapk/template/Protected.java`).
-- This stops someone who opens the APK and looks. It does not stop someone who takes the code apart.
+- **Tamper gate**: the certificate's SHA-256 is written into `assets/config.json` at build time; at launch
+  `Guard` compares it with the certificate the installed copy actually carries, and closes before showing
+  anything when they differ, so an edited and re-signed APK does not run. The encrypted page is
+  authenticated too, so an edited payload does not open either.
+- The same gate is on MT APK itself: `build.sh` writes the SHA-256 of the keystore it signs with into
+  `Sign.SHA256`, and the app closes if its own certificate differs. A build with no certificate hash
+  (no keytool) skips the check; anything that cannot be read lets the app run, so a strange device cannot
+  brick it.
+- Both are cheap gates: they stop someone who repacks the APK and looks. They do not stop someone who
+  takes the code apart.
 
 ## Notifications (Firebase)
 

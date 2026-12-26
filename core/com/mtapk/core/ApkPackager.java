@@ -51,7 +51,11 @@ public final class ApkPackager {
         if (!iconReplaced) throw new IOException("template icon not found");
         String config = "{\"url\":" + (spec.html == null ? quote(spec.url) : "null")
                 + (spec.updateUrl == null ? "" : ",\"update\":" + quote(spec.updateUrl))
-                + (spec.ads == null ? "" : ",\"ads\":" + spec.ads.toJson(spec.html != null)) + "}";
+                + (spec.ads == null ? "" : ",\"ads\":" + spec.ads.toJson(spec.html != null))
+                // «حماية الملف»: the certificate this app is signed with, and whether the page is encrypted
+                + (spec.protect ? ",\"sig\":" + quote(spec.signatureHash == null ? "" : spec.signatureHash) : "")
+                + (spec.protect && spec.html != null ? ",\"protect\":true" : "")
+                + "}";
         put(zip, bytes, "assets/config.json", config.getBytes(StandardCharsets.UTF_8), false);
         if (spec.notify != null) {
             put(zip, bytes, "assets/firebase.json", spec.notify.toJson().getBytes(StandardCharsets.UTF_8), false);
@@ -59,6 +63,7 @@ public final class ApkPackager {
         if (spec.html != null) {
             if (spec.protect) {
                 if (spec.protectKey == null) throw new IllegalArgumentException("err_protect");
+                // a page that sits beside the html (images, files) would not be there: it is one file
                 byte[] locked;
                 try {
                     locked = FileCipher.encrypt(spec.html, spec.protectKey);

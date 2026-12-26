@@ -90,6 +90,7 @@ public class PackagerTest {
         locked.iconPng = web.iconPng;
         locked.protect = true;
         locked.protectKey = FileCipher.key(SelfSigned.create(pair).getEncoded());
+        locked.signatureHash = FileCipher.fingerprint(SelfSigned.create(pair).getEncoded());
         byte[] lockedApk = ApkSignerV2.sign(ApkPackager.build(template, locked), pair.getPrivate(), SelfSigned.create(pair));
         Files.write(Paths.get(args[2], "locked.apk"), lockedApk);
         byte[] sealed = null;
@@ -107,6 +108,35 @@ public class PackagerTest {
                 new javax.crypto.spec.GCMParameterSpec(128, sealed, 0, 12));
         String back = new String(cipher.doFinal(sealed, 12, sealed.length - 12), "UTF-8");
         if (!back.equals(new String(html.html, "UTF-8"))) throw new AssertionError("the stored page does not open");
+        String config = "";
+        java.util.zip.ZipInputStream again = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(lockedApk));
+        for (java.util.zip.ZipEntry e; (e = again.getNextEntry()) != null; ) {
+            if (e.getName().equals("assets/config.json")) config = new String(ApkPackager.readAll(again), "UTF-8");
+        }
+        again.close();
+        if (!config.contains("\"protect\":true")) throw new AssertionError("no protection flag: " + config);
+        if (!config.contains("\"sig\":\"" + locked.signatureHash + "\"")) throw new AssertionError("no certificate hash: " + config);
+
+        // a website app: there is no file to encrypt, but the copy must still refuse to run when re-signed
+        Spec webLocked = new Spec();
+        webLocked.appName = "Locked Site";
+        webLocked.packageName = "com.example.lockedsite";
+        webLocked.versionName = "1.0";
+        webLocked.url = "https://example.com";
+        webLocked.iconPng = web.iconPng;
+        webLocked.protect = true;
+        webLocked.protectKey = locked.protectKey;
+        webLocked.signatureHash = locked.signatureHash;
+        byte[] webLockedApk = ApkSignerV2.sign(ApkPackager.build(template, webLocked), pair.getPrivate(), SelfSigned.create(pair));
+        Files.write(Paths.get(args[2], "locked-site.apk"), webLockedApk);
+        String webConfig = "";
+        java.util.zip.ZipInputStream third = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(webLockedApk));
+        for (java.util.zip.ZipEntry e; (e = third.getNextEntry()) != null; ) {
+            if (e.getName().equals("assets/config.json")) webConfig = new String(ApkPackager.readAll(third), "UTF-8");
+        }
+        third.close();
+        if (!webConfig.contains("\"sig\":")) throw new AssertionError("the website app has no gate: " + webConfig);
+        if (webConfig.contains("\"protect\":true")) throw new AssertionError("the website app claims an encrypted page: " + webConfig);
         for (String bad : Arrays.asList("abc", "com..x", "1a.b", "com.x-y")) {
             web.packageName = bad;
             if (web.validate() == null) throw new AssertionError("accepted " + bad);

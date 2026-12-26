@@ -67,6 +67,10 @@ if aapt2 dump xmltree --file AndroidManifest.xml $T/web.apk | grep -q POST_NOTIF
 L=$(unzip -l $T/locked.apk)
 check "$L" "assets/site/app.bin"
 absent "$L" "assets/site/index.html"
+check "$(unzip -p $T/locked.apk assets/config.json)" '"protect":true'
+check "$(unzip -p $T/locked.apk assets/config.json)" '"sig":"'
+check "$(unzip -p $T/locked-site.apk assets/config.json)" '"sig":"'
+absent "$(unzip -p $T/locked-site.apk assets/config.json)" '"protect":true'
 apksigner verify --min-sdk-version 24 $T/locked.apk
 zipalign -c 4 $T/locked.apk
 S=$(aapt2 dump xmltree --file AndroidManifest.xml $T/startio.apk)

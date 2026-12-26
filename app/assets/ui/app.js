@@ -46,7 +46,9 @@ var T = {
     notifyStep4: '٤. ارفع الملف هنا، أو الصق القيم اللي جواه.',
     notifyHelpPkg: 'اكتب الباكدج في النموذج الأول، وهو اللي هتحطه في فايربيز.',
     protectFile: 'حماية الملف', protectHint: 'ملف HTML يتشفر جوه التطبيق، فمش بيبان في MT Manager',
-    protectNote: 'بيمنع اللي بيفك الـAPK ويبص بالعين، مش اللي بيفك الشفرة ويتعب فيها.',
+    protectHintWeb: 'تطبيق الموقع مالوش ملف محلي، فالحماية هنا بتمنع أي نسخة معدّلة من التطبيق إنها تشتغل',
+    protectQ: 'تحب أحمي الملف؟ لو حد عدّل التطبيق ووقّعه من جديد مش هيشتغل.',
+    protectNote: 'ملف واحد بس: لو صفحتك بتحمّل صور أو ملفات جنبها سيبها مقفولة. وبيمنع الفضولي مش اللي بيفك الكود.',
     err_protect: 'مش قادر أحمي الملف. جرّب تاني.',
     notifyBad: 'الملف ده مش google-services.json صالح.',
     notifyPkg: 'الملف لمشروع مسجّل باسم {found}، مش {wanted}. ضيف الباكدج بتاعك في فايربيز ونزّل الملف تاني.',
@@ -146,7 +148,9 @@ var T = {
     notifyStep4: '4. Upload it here, or paste the values from it.',
     notifyHelpPkg: 'Type the package in the form first; that is what you register in Firebase.',
     protectFile: 'Protect the file', protectHint: 'The HTML is encrypted inside the app, so it is not readable in MT Manager',
-    protectNote: 'This stops someone who unpacks the APK and looks. It does not stop someone who takes the code apart.',
+    protectHintWeb: 'A website app has no local file, so this only stops an edited copy of the app from running',
+    protectQ: 'Shall I protect the file? A copy that is edited and signed again will not run.',
+    protectNote: 'One file only: leave it off if your page loads images or files beside it. It stops the curious, not someone who takes the code apart.',
     err_protect: 'Could not protect the file. Try again.',
     notifyBad: 'That is not a valid google-services.json.',
     notifyPkg: 'The file is for {found}, not {wanted}. Add your package in Firebase and download it again.',
@@ -730,7 +734,7 @@ function openForm(prefix, project) {
   }
   fillAds(prefix, project && project.ads);
   fillNotify(prefix, project && project.notify);
-  if (prefix === 'html') $('html-protect').checked = !!(project && project.protect);
+  $(prefix + '-protect').checked = !!(project && project.protect);
   htmlLabels();
   navigateTo('screen-' + prefix);
   all('#screen-' + prefix + ' > div', function (e) { e.scrollTop = 0; });
@@ -994,7 +998,7 @@ function collect(prefix) {
   spec.orientation = orient[prefix];
   spec.ads = collectAds(prefix);
   spec.notify = collectNotify(prefix);
-  spec.protect = prefix === 'html' && $('html-protect').checked; // «حماية الملف»
+  spec.protect = $(prefix + '-protect').checked; // «حماية الملف»
   return spec;
 }
 
@@ -1231,7 +1235,7 @@ function aiPermLabel(p) { return lang === 'ar' ? p.id : p.en; }
 
 function aiReset() {
   ai = {
-    mode: 'build', project: null, perms: ['إنترنت'], colour: '', splash: '', auto: '', ads: '', notify: '',
+    mode: 'build', project: null, perms: ['إنترنت'], colour: '', splash: '', auto: '', ads: '', notify: '', protect: '',
     size: { w: '', h: '' }, name: '', pkg: '', idea: '', answers: {}, busy: false, step: 'hi',
     design: '', designHtml: '', designData: null, focusScreen: '', prev: null, frame: null,
     photo: '', photoIcon: false, file: null, ownHtml: '', extraPerms: [], adIds: null, pending: '', pct: 0, mood: 'idle',
@@ -1449,6 +1453,10 @@ function aiSubmit(text) {
   }
   if (step === 'notify') {
     ai.notify = said === aiWord('yes') ? 'yes' : said === aiWord('no') ? 'no' : '';
+    ai.step = 'protect'; return aiAsk();
+  }
+  if (step === 'protect') {
+    ai.protect = said === aiWord('yes') ? 'yes' : said === aiWord('no') ? 'no' : '';
     return aiAfterAds();
   }
   if (step === 'adsApp') {
@@ -1533,6 +1541,7 @@ function aiAsk(keepChips) {
   if (step === 'auto') { aiSay(aiWord('auto'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
   if (step === 'ads') { aiSay(aiWord('ads'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
   if (step === 'notify') { aiSay(aiWord('notifyQ'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
+  if (step === 'protect') { aiSay(aiWord('protectQ'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
 }
 
 /** The answers, as the server and the design brief want them. */
@@ -1544,6 +1553,7 @@ function aiAnswers() {
     out['تحديثات تلقائية'] = ai.auto === 'yes' ? 'نعم' : ai.auto === 'no' ? 'لا' : you;
     out['إعلانات'] = ai.ads === 'yes' ? 'نعم' : ai.ads === 'no' ? 'لا' : you;
     out['إشعارات'] = ai.notify === 'yes' ? 'نعم' : ai.notify === 'no' ? 'لا' : you;
+    out['حماية الملف'] = ai.protect === 'yes' ? 'نعم' : ai.protect === 'no' ? 'لا' : you;
   } else {
     out['اسم التطبيق'] = ai.name || you;
     out['اسم الباكدج'] = ai.pkg || you;
@@ -1552,6 +1562,7 @@ function aiAnswers() {
     ai.extraPerms.forEach(function (p) { perms.push(p.replace('android.permission.', '')); });
     out['الصلاحيات'] = perms.join('، ') || you;
     out['إشعارات'] = ai.notify === 'yes' ? 'نعم' : ai.notify === 'no' ? 'لا' : you;
+    out['حماية الملف'] = ai.protect === 'yes' ? 'نعم' : ai.protect === 'no' ? 'لا' : you;
     out['شاشة البداية متحركة'] = ai.splash === 'yes' ? 'نعم' : ai.splash === 'no' ? 'لا' : you;
     if (ai.size.w || ai.size.h) out['المقاس'] = (ai.size.w || '؟') + '×' + (ai.size.h || '؟');
   }
@@ -1966,6 +1977,7 @@ function aiBuildApp(html) {
   });
   aiEnsurePerms();
   htmlLabels();
+  $('html-protect').checked = ai.protect === 'yes';
   var wantsNotify = ai.notify === 'yes' || (ai.notify !== 'no'
     && (ai.perms.indexOf('الإشعارات') >= 0 || ai.perms.indexOf('android.permission.POST_NOTIFICATIONS') >= 0));
   if (wantsNotify && boot.notify !== false) {

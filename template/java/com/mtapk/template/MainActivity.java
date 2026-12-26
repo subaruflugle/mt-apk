@@ -41,10 +41,17 @@ public class MainActivity extends Activity {
     private WebView web;
     private LinearLayout root;
     private ValueCallback<Uri[]> fileCallback;
+    private static JSONObject settings;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // «حماية الملف»: a re-signed or edited copy closes here, before anything is shown
+        if (!Guard.ok(this, config())) {
+            finish();
+            System.exit(0);
+            return;
+        }
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setFitsSystemWindows(true);
@@ -154,14 +161,26 @@ public class MainActivity extends Activity {
         else load();
     }
 
-    private void load() {
+    /** assets/config.json, read once. */
+    private JSONObject config() {
+        if (settings != null) return settings;
         try {
             InputStream in = getAssets().open("config.json");
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
             for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
             in.close();
-            JSONObject config = new JSONObject(out.toString("UTF-8"));
+            settings = new JSONObject(out.toString("UTF-8"));
+        } catch (Exception e) {
+            settings = null;
+        }
+        return settings;
+    }
+
+    private void load() {
+        try {
+            JSONObject config = config();
+            if (config == null) throw new IOException("no config");
             boolean internet = declared().contains(Manifest.permission.INTERNET);
             if (!config.isNull("url")) web.loadUrl(config.getString("url"));
             // An https origin lets camera/location work; without INTERNET fall back to the asset file.

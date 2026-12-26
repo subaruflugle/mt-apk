@@ -64,3 +64,14 @@ adb logcat -d | grep "MTAPK-PROTECT" | grep -q "ok "
 adb shell pm clear com.mtapk.builder
 run_phase update
 run_phase delete
+
+# a copy of MT APK that was modified and signed again must refuse to run
+keytool -genkeypair -keystore $D/other.p12 -storetype PKCS12 -storepass other-pass -alias other \
+  -keyalg RSA -keysize 2048 -validity 100 -dname CN=other >/dev/null 2>&1
+apksigner sign --ks $D/other.p12 --ks-pass pass:other-pass --out $D/resigned.apk build/mt-apk.apk
+adb uninstall com.mtapk.builder || true
+adb install $D/resigned.apk
+adb shell am start -W -n com.mtapk.builder/.MainActivity || true
+sleep 6
+if adb shell pidof com.mtapk.builder; then echo "FAIL: a re-signed copy kept running"; exit 1; fi
+echo "the re-signed copy refused to run"

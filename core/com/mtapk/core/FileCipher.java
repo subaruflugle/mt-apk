@@ -24,6 +24,14 @@ public final class FileCipher {
         return digest.digest();
     }
 
+    /** SHA-256 of the certificate as upper case hex: the template compares its own to this. */
+    public static String fingerprint(byte[] certificate) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(certificate);
+        StringBuilder hex = new StringBuilder();
+        for (byte b : digest) hex.append(String.format(java.util.Locale.ROOT, "%02X", b));
+        return hex.toString();
+    }
+
     /** The stored form: a 12 byte IV, then the file encrypted and authenticated (AES-256-GCM). */
     public static byte[] encrypt(byte[] data, byte[] key) throws Exception {
         byte[] iv = new byte[12];

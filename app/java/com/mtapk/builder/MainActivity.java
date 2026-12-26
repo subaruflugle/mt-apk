@@ -2,8 +2,12 @@ package com.mtapk.builder;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -32,6 +36,7 @@ import org.json.JSONObject;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.MessageDigest;
 import java.util.Locale;
 
 /** Hosts the interface in assets/ui and does the native work it asks for. */
@@ -74,6 +79,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // a modified or re-signed copy of MT APK does not run; build.sh writes the hash it must carry
+        if (!signed(this)) {
+            finish();
+            System.exit(0);
+            return;
+        }
         root = new FrameLayout(this);
         root.setFitsSystemWindows(true);
         web = new WebView(this);
@@ -624,6 +635,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * True when this copy carries the certificate the release was signed with. Only a clear mismatch
+     * stops the app: anything that cannot be read lets it run, so a strange device cannot brick it.
+     */
+    private static boolean signed(Context context) {
+        if (Sign.SHA256.isEmpty()) return true; // a build with no certificate to compare against
+        try {
+            PackageInfo info = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNATURES);
+            Signature[] signatures = info.signatures;
+            if (signatures == null || signatures.length == 0) return true;
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray());
+            StringBuilder hex = new StringBuilder();
+            for (byte b : digest) hex.append(String.format(Locale.ROOT, "%02X", b));
+            return Sign.SHA256.equalsIgnoreCase(hex.toString());
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
     private boolean hasAsset(String name) {
         try {
             getAssets().open(name).close();
@@ -645,7 +676,7 @@ public class MainActivity extends Activity {
         JSONArray permissions = o.getJSONArray("permissions");
         for (int i = 0; i < permissions.length(); i++) spec.permissions.add(permissions.getString(i));
         boolean isHtml = !o.has("url");
-        spec.protect = isHtml && o.optBoolean("protect"); // «حماية الملف»: the page goes in encrypted
+        spec.protect = o.optBoolean("protect"); // «حماية الملف»: the page is encrypted, and a re-signed copy refuses to run
         JSONObject project = null;
         String id = o.optString("projectId");
         if (!id.isEmpty()) {
@@ -702,9 +733,11 @@ public class MainActivity extends Activity {
             return "offline";
         }
         if (spec.protect) {
-            // the key is the app's own signing certificate, so it is not kept in the APK
+            // both come from the app's own signing certificate, so neither is kept in the APK
             try {
-                spec.protectKey = FileCipher.key(keys.cert.getEncoded());
+                byte[] certificate = keys.cert.getEncoded();
+                spec.protectKey = FileCipher.key(certificate);
+                spec.signatureHash = FileCipher.fingerprint(certificate);
             } catch (Exception e) {
                 return "err_protect";
             }
