@@ -35,7 +35,7 @@ public class DeviceTest extends Instrumentation {
             if (phase.equals("create") && !signIn(activity, true)) {
                 outcome = "SKIPPED (sign-ups are closed)";
             } else if (phase.equals("delete")) {
-                js(activity, "bridge.deleteProject(JSON.parse(bridge.projects())[0].id)");
+                js(activity, "JSON.parse(bridge.projects()).forEach(function(p){bridge.deleteProject(p.id)})");
                 waitFor(activity, "bridge.projects()", "\"[]\"");
                 js(activity, "api('DELETE','/auth/me',null,function(e){window.gone=!e})"); // remove the test user
                 waitFor(activity, "!!window.gone", "true");
@@ -68,9 +68,11 @@ public class DeviceTest extends Instrumentation {
         if (update) {
             // the app's data was wiped: the project and the signing key must come back from the account
             if (!signIn(activity, false)) throw new AssertionError("cannot sign in again");
-            waitFor(activity, "JSON.parse(bridge.projects()).length", "1");
+            // the protected sample is a second project in the same account: pick ours by package
+            waitFor(activity, "JSON.parse(bridge.projects()).filter(function(p){return p.packageName==='com.example.devicesample'}).length", "1");
         }
-        js(activity, update ? "openForm('html', JSON.parse(bridge.projects())[0])" : "openForm('html', null)");
+        js(activity, update ? "openForm('html', JSON.parse(bridge.projects()).filter(function(p){return p.packageName==='com.example.devicesample'})[0])"
+                : "openForm('html', null)");
         js(activity, "htmlFile={name:'a.html',base64:btoa(unescape(encodeURIComponent("
                 + "\"<meta charset=utf-8><h1 style='font-size:48px'>يعمل ✅ MT APK</h1>\")))};");
         if (!update) {
