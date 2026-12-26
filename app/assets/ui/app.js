@@ -87,7 +87,8 @@ var T = {
     offline: 'تعذر الاتصال بالسيرفر، تأكد من الإنترنت', sessionEnded: 'انتهت الجلسة، سجل الدخول مرة أخرى',
     update: 'هذا الإصدار قديم، حدّث التطبيق عشان تكمل',
     err_login: 'سجل الدخول أولاً', pub_login: 'تم إنشاء التطبيق لكن لم يُنشر. سجل الخروج ثم ادخل وابنِه مرة أخرى.',
-    projects: 'المشاريع', projectsSub: 'كل تطبيقاتك محفوظة في حسابك', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
+    projects: 'المشاريع', projectsSub: 'كل تطبيقاتك محفوظة في حسابك',
+    newSiteCard: 'إنشاء موقع', newSiteCardSub: 'موقع كامل بلينك وصفحة مالك خاصة', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
     sync_later: 'سيُحفظ في حسابك عند توفر الإنترنت',
     updateTitle: 'تحديث المشروع', edit: 'تحديث', del: 'حذف', confirmDel: 'اضغط مرة أخرى للحذف',
     newVersionTitle: 'هناك تحديث جديد',
@@ -191,7 +192,8 @@ var T = {
     offline: 'Cannot reach the server, check the internet', sessionEnded: 'Session ended, sign in again',
     update: 'This version is out of date, update the app to continue',
     err_login: 'Sign in first', pub_login: 'Built but not published. Sign out, sign in and build again.',
-    projects: 'Projects', projectsSub: 'All your apps, saved to your account', noProjects: 'No projects yet. Every app you build shows up here.',
+    projects: 'Projects', projectsSub: 'All your apps, saved to your account',
+    newSiteCard: 'New website', newSiteCardSub: 'A live site with its own admin page', noProjects: 'No projects yet. Every app you build shows up here.',
     sync_later: 'Will be saved to your account when online',
     updateTitle: 'Update project', edit: 'Update', del: 'Delete', confirmDel: 'Tap again to delete',
     newVersionTitle: 'A new update is available',
@@ -1293,6 +1295,13 @@ function aiOpen() {
   navigateTo('screen-ai');
 }
 
+/** The home card: opens the assistant straight on the website questions. */
+function openNewSite() {
+  aiOpen();
+  if (user) { ai.mode = 'site'; ai.step = 'siteName'; aiAsk(); return; }
+  aiSay(aiWord('siteNoLogin'), [aiWord('newApp')], 'think');
+}
+
 function aiQuota() {
   $('ai-quota').textContent = t('aiLoading');
   api('GET', '/ai/quota', null, function (error, data) {
@@ -2272,6 +2281,7 @@ if (bridge && bridge.updateInfo) {
 }
 
 $('ai-fab').addEventListener('click', aiOpen);
+if ($('home-new-site')) $('home-new-site').addEventListener('click', openNewSite);
 $('ai-lang').addEventListener('click', aiLang);
 $('ai-send').addEventListener('click', function () {
   var box = $('ai-idea');
