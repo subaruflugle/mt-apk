@@ -738,7 +738,7 @@ async function createSite(request, env, me, limit) {
   }
   const project = pagesReady(env) ? await pagesProject(env, slug, !!domain) : null;
   if (domain && pagesReady(env) && !project) {
-    return json({ error: 'domain_busy', message: 'الدومين ده محجوز على Cloudflare. جرّب اسم تاني.' }, 409);
+    return json({ error: 'domain_busy', message: 'الدومين ده محجوز. جرّب اسم تاني.' }, 409);
   }
   const salt = random(16);
   const data = blank(style, name);
@@ -779,7 +779,7 @@ export async function sites(request, env, path, limit) {
     try {
       return await createSite(request, env, me, limit);
     } catch (e) {
-      return json({ error: 'server', message: 'إنشاء الموقع فشل: ' + (e && e.message ? e.message : String(e)) }, 500);
+      return json({ error: 'server', message: 'الموقع ماتعملش. جرّب تاني بعد شوية، ولو فضل بيفشل جرّب اسم تاني.' }, 500);
     }
   }
 
