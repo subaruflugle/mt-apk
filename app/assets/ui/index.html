@@ -179,48 +179,24 @@
                 <div id="site-step-1" class="space-y-3">
                     <p class="text-xs text-muted" data-i18n="sitePick">اختار شكل الموقع</p>
 
-                    <button type="button" class="site-tpl btn-press w-full text-start rounded-2xl bg-card border border-borderSubtle p-3 flex items-center gap-3" data-tpl="app" style="transition:border-color .15s">
-                        <div class="shrink-0 rounded-xl overflow-hidden" style="width:62px;height:78px;background:#0b0d12;border:1px solid rgba(255,255,255,.08)">
-                            <div style="height:16px;background:linear-gradient(135deg,#E11D48,#7f1d3a)"></div>
-                            <div style="padding:6px 7px">
-                                <div style="height:7px;border-radius:3px;background:#E11D48;width:66%"></div>
-                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.20);margin-top:6px"></div>
-                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:4px;width:80%"></div>
-                                <div style="height:9px;border-radius:3px;background:rgba(225,29,72,.55);margin-top:7px;width:52%"></div>
-                            </div>
-                        </div>
+                    <button type="button" class="site-tpl btn-press w-full text-start rounded-2xl bg-card border border-borderSubtle p-3 flex items-center gap-3" data-tpl="app">
+                        <div class="site-mock app"><i class="bar"></i><div class="pad"><i class="t"></i><i class="l"></i><i class="l s"></i><i class="btn"></i></div></div>
                         <div class="min-w-0">
                             <h3 class="text-sm font-bold text-ink" data-i18n="siteTplApp">موقع يعرض تطبيق</h3>
                             <p class="text-[11px] text-muted mt-0.5" data-i18n="siteTplAppSub">صفحة لتطبيقك فيها اللينك والتحميل</p>
                         </div>
                     </button>
 
-                    <button type="button" class="site-tpl btn-press w-full text-start rounded-2xl bg-card border border-borderSubtle p-3 flex items-center gap-3" data-tpl="store" style="transition:border-color .15s">
-                        <div class="shrink-0 rounded-xl overflow-hidden" style="width:62px;height:78px;background:#0d0b08;border:1px solid rgba(255,255,255,.08)">
-                            <div style="height:16px;background:linear-gradient(135deg,#F59E0B,#7c4a09)"></div>
-                            <div style="padding:6px 7px;display:grid;grid-template-columns:1fr 1fr;gap:4px">
-                                <div style="height:22px;border-radius:3px;background:rgba(245,158,11,.35)"></div>
-                                <div style="height:22px;border-radius:3px;background:rgba(255,255,255,.10)"></div>
-                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.20)"></div>
-                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.12)"></div>
-                            </div>
-                        </div>
+                    <button type="button" class="site-tpl btn-press w-full text-start rounded-2xl bg-card border border-borderSubtle p-3 flex items-center gap-3" data-tpl="store">
+                        <div class="site-mock store"><i class="bar"></i><div class="pad"><div class="grid"><i class="sq"></i><i class="sq b"></i><i class="l"></i><i class="l s"></i></div></div></div>
                         <div class="min-w-0">
                             <h3 class="text-sm font-bold text-ink" data-i18n="siteTplStore">متجر منتجات</h3>
                             <p class="text-[11px] text-muted mt-0.5" data-i18n="siteTplStoreSub">منتجات بصور وأسعار وصفحة لكل منتج</p>
                         </div>
                     </button>
 
-                    <button type="button" class="site-tpl btn-press w-full text-start rounded-2xl bg-card border border-borderSubtle p-3 flex items-center gap-3" data-tpl="posts" style="transition:border-color .15s">
-                        <div class="shrink-0 rounded-xl overflow-hidden" style="width:62px;height:78px;background:#080b0d;border:1px solid rgba(255,255,255,.08)">
-                            <div style="height:16px;background:linear-gradient(135deg,#38BDF8,#0b4a6f)"></div>
-                            <div style="padding:6px 7px">
-                                <div style="height:16px;border-radius:3px;background:rgba(56,189,248,.30)"></div>
-                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.20);margin-top:5px"></div>
-                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:4px;width:70%"></div>
-                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:4px;width:85%"></div>
-                            </div>
-                        </div>
+                    <button type="button" class="site-tpl btn-press w-full text-start rounded-2xl bg-card border border-borderSubtle p-3 flex items-center gap-3" data-tpl="posts">
+                        <div class="site-mock posts"><i class="bar"></i><div class="pad"><i class="hero"></i><i class="l"></i><i class="l s"></i><i class="l"></i></div></div>
                         <div class="min-w-0">
                             <h3 class="text-sm font-bold text-ink" data-i18n="siteTplPosts">موقع منشورات</h3>
                             <p class="text-[11px] text-muted mt-0.5" data-i18n="siteTplPostsSub">منشورات ومقالات مرتبة تحت بعض</p>
@@ -238,9 +214,9 @@
                 <!-- ٣) اسم الدومين -->
                 <div id="site-step-3" class="hidden space-y-2">
                     <p class="text-xs text-muted" data-i18n="siteDomainLabel">اسم الدومين</p>
-                    <div class="flex items-center bg-card border border-borderSubtle focus-within:border-brand rounded-xl px-3.5">
-                        <input id="site-domain" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" placeholder="my-site" class="flex-1 bg-transparent py-3 text-sm text-ink placeholder-muted outline-none">
-                        <span class="text-xs text-muted shrink-0" dir="ltr">.pages.dev</span>
+                    <div class="site-domain">
+                        <input id="site-domain" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" placeholder="my-site">
+                        <span>.pages.dev</span>
                     </div>
                     <p class="text-[11px] text-muted leading-relaxed" data-i18n="siteDomainHint">حروف إنجليزي صغيرة وأرقام وشرطات، ويبدأ وينتهي بحرف أو رقم.</p>
                 </div>

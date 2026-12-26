@@ -113,3 +113,28 @@
 .ai-chips-long{flex:1 1 100%;display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:2px}
 .ai-chips-long::-webkit-scrollbar{display:none}
 .ai-chips-long .ai-chip{flex:0 0 auto;white-space:nowrap}
+
+/* إنشاء موقع: صورة صغيرة لكل قالب، بالألوان بتاعة التطبيق (الصفحة بتمنع الستايل المباشر) */
+.site-mock{width:56px;height:70px;border-radius:12px;overflow:hidden;flex:0 0 auto;background:#0b0d12;border:1px solid rgba(255,255,255,.10)}
+.site-mock i{display:block}
+.site-mock .bar{height:14px}
+.site-mock .pad{padding:6px 7px}
+.site-mock .t{height:7px;border-radius:3px;width:66%}
+.site-mock .l{height:4px;border-radius:2px;background:rgba(255,255,255,.20);margin-top:5px}
+.site-mock .l.s{width:70%;background:rgba(255,255,255,.12)}
+.site-mock .btn{height:9px;border-radius:3px;margin-top:6px;width:55%}
+.site-mock.app .bar{background:linear-gradient(135deg,#E11D48,#7f1d3a)}
+.site-mock.app .t{background:#E11D48}
+.site-mock.app .btn{background:rgba(225,29,72,.55)}
+.site-mock.store .bar{background:linear-gradient(135deg,#F59E0B,#7c4a09)}
+.site-mock.store .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.site-mock.store .sq{height:20px;border-radius:3px;background:rgba(245,158,11,.35)}
+.site-mock.store .sq.b{background:rgba(255,255,255,.10)}
+.site-mock.posts .bar{background:linear-gradient(135deg,#38BDF8,#0b4a6f)}
+.site-mock.posts .hero{height:14px;border-radius:3px;background:rgba(56,189,248,.30)}
+.site-tpl.on{border-color:#E11D48;background:rgba(225,29,72,.07)}
+.site-domain{direction:ltr;display:flex;align-items:center;background:#181A20;border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:0 14px}
+.site-domain:focus-within{border-color:#E11D48}
+.site-domain input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#fff;font-size:14px;padding:12px 0;direction:ltr}
+.site-domain input::placeholder{color:#6b6f7a}
+.site-domain span{flex:0 0 auto;color:#8b8f9a;font-size:12px;direction:ltr;white-space:nowrap}

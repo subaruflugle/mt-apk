@@ -99,7 +99,8 @@ var T = {
     siteAdminHead: 'حساب الأدمن', siteUserPh: 'اسم المستخدم', sitePassPh: 'كلمة المرور',
     siteAdminHint: 'باليوزر والباسورد دول هتدخل بيهم لوحة المالك. متنساهمش.',
     siteNext: 'التالي', siteCreate: 'إنشاء الموقع', siteDoneHead: 'الموقع جاهز',
-    siteLinkLabel: 'الرابط', siteAdminLabel2: 'لوحة المالك', siteWait: 'بجهّز الموقع…', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
+    siteLinkLabel: 'الرابط', siteAdminLabel2: 'لوحة المالك', siteWait: 'بجهّز الموقع…',
+    openSite: 'افتح الموقع', openAdmin: 'لوحة المالك', againSite: 'موقع تاني', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
     sync_later: 'سيُحفظ في حسابك عند توفر الإنترنت',
     updateTitle: 'تحديث المشروع', edit: 'تحديث', del: 'حذف', confirmDel: 'اضغط مرة أخرى للحذف',
     newVersionTitle: 'هناك تحديث جديد',
@@ -215,7 +216,8 @@ var T = {
     siteAdminHead: 'Admin account', siteUserPh: 'Username', sitePassPh: 'Password',
     siteAdminHint: 'These open the admin page. Do not forget them.',
     siteNext: 'Next', siteCreate: 'Create the site', siteDoneHead: 'The site is ready',
-    siteLinkLabel: 'Link', siteAdminLabel2: 'Admin page', siteWait: 'Setting the site up…', noProjects: 'No projects yet. Every app you build shows up here.',
+    siteLinkLabel: 'Link', siteAdminLabel2: 'Admin page', siteWait: 'Setting the site up…',
+    openSite: 'Open the site', openAdmin: 'Admin page', againSite: 'Another site', noProjects: 'No projects yet. Every app you build shows up here.',
     sync_later: 'Will be saved to your account when online',
     updateTitle: 'Update project', edit: 'Update', del: 'Delete', confirmDel: 'Tap again to delete',
     newVersionTitle: 'A new update is available',
@@ -1324,7 +1326,7 @@ function openSiteWizard() {
   if (!user) { showToast(t('aiNoLogin')); return; }
   siteW = { step: 1, style: '', name: '', domain: '', user: '', pass: '', busy: false, url: '', admin: '' };
   ['site-name', 'site-domain', 'site-user', 'site-pass'].forEach(function (id) { if ($(id)) $(id).value = ''; });
-  all('.site-tpl', function (b) { b.style.borderColor = ''; });
+  all('.site-tpl', function (b) { b.classList.remove('on'); });
   siteErr('');
   paintSiteW();
   navigateTo('screen-site');
@@ -2396,8 +2398,8 @@ if ($('home-new-site')) $('home-new-site').addEventListener('click', openSiteWiz
 all('.site-tpl', function (b) {
   b.addEventListener('click', function () {
     siteW.style = b.getAttribute('data-tpl');
-    all('.site-tpl', function (x) { x.style.borderColor = ''; });
-    b.style.borderColor = '#E11D48';
+    all('.site-tpl', function (x) { x.classList.remove('on'); });
+    b.classList.add('on');
     siteErr('');
   });
 });
