@@ -30,7 +30,7 @@ link() { # name manifest resDir extra-aapt2-args...
 
 # 1) template: the app every generated APK is made from
 link template template/AndroidManifest.xml template/res --version-code 1 --version-name __MT_VERSION__
-compile template template/java template-stub/java
+compile template template/java stub-ads/java stub-notify/java
 (cd "$OUT/template" && zip -q -j base.apk classes.dex)
 
 # 2) builder app
@@ -41,6 +41,9 @@ cp -r app/assets/. "$OUT/assets/"
 cp "$OUT/template/base.apk" "$OUT/assets/template.apk"
 # the template with ad SDKs comes from Gradle (CI: see ads/); without it the app has no ads option
 if [ -f ads-out/template-ads.apk ]; then cp ads-out/template-ads.apk "$OUT/assets/template-ads.apk"; else echo "note: no ads template, building without ads"; fi
+# the same two templates with Firebase Messaging (CI: notify/ and notify-ads/); without them the app has no notifications option
+if [ -f ads-out/template-notify.apk ]; then cp ads-out/template-notify.apk "$OUT/assets/template-notify.apk"; else echo "note: no notifications template, building without notifications"; fi
+if [ -f ads-out/template-notify-ads.apk ]; then cp ads-out/template-notify-ads.apk "$OUT/assets/template-notify-ads.apk"; else echo "note: no notifications+ads template"; fi
 link app app/AndroidManifest.xml "$OUT/res" -A "$OUT/assets" --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
 compile app app/java core "$OUT/app/gen"
 (cd "$OUT/app" && zip -q -j base.apk classes.dex)

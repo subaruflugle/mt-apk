@@ -1,0 +1,43 @@
+// The template with Firebase Messaging and the ad SDKs. Built in CI only (it needs the Maven
+// repositories); the builder app embeds the result as template-notify-ads.apk and rewrites it like the plain one.
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.mtapk.template'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.mtapk.template'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '__MT_VERSION__'
+        multiDexEnabled true
+    }
+    buildTypes {
+        debug {
+            // debug keeps resource paths (res/drawable-nodpi-v4/app_icon.png) that the builder replaces
+            debuggable false
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    dependenciesInfo { includeInApk = false }
+    lint { abortOnError false; checkReleaseBuilds false }
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['../../template/java', '../../template-ads/java', '../../template-notify/java']
+            res.srcDirs = ['../../template/res']
+        }
+    }
+}
+
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
+    implementation 'com.startapp:inapp-sdk:5.5.2'
+}

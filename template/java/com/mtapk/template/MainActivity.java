@@ -71,6 +71,11 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageFinished(WebView view, String url) {
+                Notify.pageLoaded();
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("file:")) return false;
                 try {
@@ -136,6 +141,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        Notify.init(this, web);
         askPermissions();
         if (state != null) web.restoreState(state);
         else load();
@@ -176,9 +182,10 @@ public class MainActivity extends Activity {
     private void askPermissions() {
         List<String> declared = declared();
         List<String> ask = new ArrayList<String>();
+        // POST_NOTIFICATIONS is spelled out: the template compiles against android-23, which has no such field
         for (String p : new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO,
                 Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
-                Manifest.permission.WRITE_EXTERNAL_STORAGE}) {
+                Manifest.permission.WRITE_EXTERNAL_STORAGE, "android.permission.POST_NOTIFICATIONS"}) {
             if (declared.contains(p) && !has(p)) ask.add(p);
         }
         if (!ask.isEmpty()) requestPermissions(ask.toArray(new String[0]), 2);

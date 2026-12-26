@@ -32,6 +32,15 @@ jobs:
           cp ads/app/build/outputs/apk/debug/app-debug.apk ads-out/template-ads.apk
           ls -l ads-out
           unzip -l ads-out/template-ads.apk | grep -iE 'png|xml|dex|arsc|\.so' | head -60
+      - name: Notification templates (Firebase Messaging)
+        run: |
+          (cd notify && gradle --no-daemon -q :app:assembleDebug)
+          (cd notify-ads && gradle --no-daemon -q :app:assembleDebug)
+          mkdir -p ads-out
+          cp notify/app/build/outputs/apk/debug/app-debug.apk ads-out/template-notify.apk
+          cp notify-ads/app/build/outputs/apk/debug/app-debug.apk ads-out/template-notify-ads.apk
+          ls -l ads-out
+          unzip -l ads-out/template-notify.apk | grep -iE 'dex|arsc|firebase' | head -20
       - name: Signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

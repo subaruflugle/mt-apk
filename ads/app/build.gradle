@@ -29,7 +29,7 @@ android {
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
-            java.srcDirs = ['../../template/java', '../../template-ads/java']
+            java.srcDirs = ['../../template/java', '../../template-ads/java', '../../stub-notify/java']
             res.srcDirs = ['../../template/res']
         }
     }

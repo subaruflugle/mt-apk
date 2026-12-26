@@ -32,6 +32,24 @@ var T = {
     adsNote: 'المعرّفات من حسابك في AdMob أو Start.io. استخدم معرّفات حقيقية فقط عند النشر.',
     err_ads: 'بيانات الإعلانات ناقصة أو غير صحيحة (معرّف التطبيق وإعلان واحد على الأقل)',
     err_ads_sub: 'الإعلانات للمشتركين فقط', err_ads_missing: 'قالب الإعلانات غير موجود في هذا الإصدار',
+    addNotify: 'إشعارات (فايربيز)', addNotifyHint: 'بتطبيق فايربيز بتاعك — إشعار حقيقي بيوصل',
+    notifyPick: 'ارفع google-services.json', notifyPaste: 'أو الصق القيم بنفسك',
+    notifyNone: 'مفيش ملف لسه — ارفع الملف أو الصق القيم.',
+    notifyReady: 'تمام، مشروع {p} جاهز.',
+    notifyAppId: 'معرّف التطبيق (App ID)', notifyKey: 'مفتاح API', notifyProject: 'اسم المشروع (Project ID)',
+    notifySender: 'رقم المشروع (Sender ID)',
+    notifyApi: 'في كود صفحتك: MTNotify.getToken() ترجّع التوكن، وwindow.onMTToken(token) بتتنادى لما يوصل.',
+    notifyBad: 'الملف ده مش google-services.json صالح.',
+    notifyPkg: 'الملف لمشروع مسجّل باسم {found}، مش {wanted}. ضيف الباكدج بتاعك في فايربيز ونزّل الملف تاني.',
+    notifyIncomplete: 'الملف ناقص: لازم يكون فيه app id ومفتاح API وproject.',
+    aiNotify: 'الإشعارات محتاجة ملف فايربيز بتاعك: ارفعه تحت واضغط تجميع.',
+    err_notify: 'بيانات فايربيز ناقصة أو مش صح.',
+    err_notify_appid: 'معرّف التطبيق في فايربيز مش صح، شكله 1:1234567890:android:abc.',
+    err_notify_key: 'مفتاح API مش صح، بيبدأ بـ AIza.',
+    err_notify_project: 'اسم المشروع (project id) مش صح.',
+    err_notify_sender: 'رقم المشروع (sender id) مش صح.',
+    err_notify_pkg: 'الباكدج اللي في الملف مش نفس باكدج التطبيق.',
+    err_notify_missing: 'النسخة دي من MT APK مفيهاش قالب الإشعارات.',
     editorTitle: 'محرر HTML', editorSub: 'اكتب الكود وشاهد المعاينة', tabCode: 'الكود', tabPreview: 'المعاينة',
     openFile: 'فتح ملف', template: 'قالب', toApp: 'تجميع', code: 'الكود',
     login: 'تسجيل الدخول', signin: 'دخول', signup: 'إنشاء حساب جديد', register: 'إنشاء الحساب', haveAccount: 'عندي حساب',
@@ -106,6 +124,23 @@ var T = {
     adsNote: 'Take the ids from your AdMob or Start.io account. Use real ids only when you publish.',
     err_ads: 'The ads settings are incomplete or wrong (App ID and at least one ad)',
     err_ads_sub: 'Ads are for subscribers only', err_ads_missing: 'This version has no ads template',
+    addNotify: 'Notifications (Firebase)', addNotifyHint: 'With your own Firebase project — a real push',
+    notifyPick: 'Upload google-services.json', notifyPaste: 'Or paste the values',
+    notifyNone: 'No file yet — upload it or paste the values.',
+    notifyReady: 'Ready: project {p}.',
+    notifyAppId: 'App ID', notifyKey: 'API key', notifyProject: 'Project ID', notifySender: 'Sender ID',
+    notifyApi: 'In your page: MTNotify.getToken() returns the token, and window.onMTToken(token) is called when it arrives.',
+    notifyBad: 'That is not a valid google-services.json.',
+    notifyPkg: 'The file is for {found}, not {wanted}. Add your package in Firebase and download it again.',
+    notifyIncomplete: 'The file is missing the app id, the API key or the project.',
+    aiNotify: 'Notifications need your own Firebase file: upload it below and press Build.',
+    err_notify: 'The Firebase values are incomplete or wrong.',
+    err_notify_appid: 'The Firebase app id is wrong; it looks like 1:1234567890:android:abc.',
+    err_notify_key: 'The API key is wrong; it starts with AIza.',
+    err_notify_project: 'The project id is wrong.',
+    err_notify_sender: 'The sender id is wrong.',
+    err_notify_pkg: 'The package in the file is not this app\'s package.',
+    err_notify_missing: 'This version of MT APK has no notifications template.',
     editorTitle: 'HTML editor', editorSub: 'Write code and preview it', tabCode: 'Code', tabPreview: 'Preview',
     openFile: 'Open file', template: 'Template', toApp: 'Build', code: 'Code',
     login: 'Sign in', signin: 'Sign in', signup: 'Create a new account', register: 'Create account', haveAccount: 'I have an account',
@@ -170,6 +205,7 @@ var registering = false;
 var billing = null; // /billing/status
 var orient = { web: 'auto', html: 'auto' };
 var adsUi = { web: { provider: 'admob', top: false }, html: { provider: 'admob', top: false } };
+var notifyUi = { web: { label: '', bucket: '' }, html: { label: '', bucket: '' } };
 var editorProject = null, fromEditor = false;
 
 function t(key) { return T[lang][key] || key; }
@@ -186,6 +222,7 @@ function applySettings() {
   });
   htmlLabels();
   accountLabels();
+  if ($('web-notify')) ['web', 'html'].forEach(renderNotify);
   if ($('screen-admin').classList.contains('active')) loadUsers();
   if ($('screen-projects').classList.contains('active')) showProjects();
   if (bridge) bridge.saveSettings(lang, theme);
@@ -674,6 +711,7 @@ function openForm(prefix, project) {
     img.src = 'data:image/png;base64,' + project.icon;
   }
   fillAds(prefix, project && project.ads);
+  fillNotify(prefix, project && project.notify);
   htmlLabels();
   navigateTo('screen-' + prefix);
   all('#screen-' + prefix + ' > div', function (e) { e.scrollTop = 0; });
@@ -721,6 +759,98 @@ function collectAds(p) {
     if (this.checked && !isPaid()) { this.checked = false; showToast(t('subOnly')); navigateTo('screen-plans'); loadBilling(); return; }
     if (this.checked && boot.ads === false) { this.checked = false; showToast(t('err_ads_missing')); return; }
     renderAds(p);
+  });
+});
+
+// ---------- notifications (the user's own Firebase project) ----------
+function renderNotify(p) {
+  var on = $(p + '-notify').checked;
+  $(p + '-notify-panel').classList.toggle('hidden', !on);
+  var v = collectNotify(p) || {};
+  var filled = v.appId && v.apiKey && v.projectId && v.senderId;
+  $(p + '-notify-state').textContent = filled ? t('notifyReady').replace('{p}', notifyUi[p].label || v.projectId)
+    : t('notifyNone');
+}
+function fillNotify(p, config) {
+  notifyUi[p] = { label: '', bucket: config ? config.storageBucket || '' : '' };
+  $(p + '-notify').checked = !!config;
+  $(p + '-notify-appid').value = config ? config.appId || '' : '';
+  $(p + '-notify-key').value = config ? config.apiKey || '' : '';
+  $(p + '-notify-project').value = config ? config.projectId || '' : '';
+  $(p + '-notify-sender').value = config ? config.senderId || '' : '';
+  $(p + '-notify-values').classList.add('hidden');
+  renderNotify(p);
+}
+function collectNotify(p) {
+  if (!$(p + '-notify').checked) return null;
+  return {
+    appId: $(p + '-notify-appid').value.trim(), apiKey: $(p + '-notify-key').value.trim(),
+    projectId: $(p + '-notify-project').value.trim(), senderId: $(p + '-notify-sender').value.trim(),
+    storageBucket: notifyUi[p].bucket || ''
+  };
+}
+/** Null when the panel is off or complete, otherwise the key of the message to show. */
+function notifyProblem(p) {
+  if (!$(p + '-notify').checked) return null;
+  var v = collectNotify(p);
+  if (!/^1:\d{6,20}:(android|web):[0-9a-fA-F]{4,64}$/.test(v.appId)) return 'err_notify_appid';
+  if (!/^AIza[0-9A-Za-z_\-]{30,50}$/.test(v.apiKey)) return 'err_notify_key';
+  if (!/^[a-z0-9][a-z0-9-]{2,40}$/.test(v.projectId)) return 'err_notify_project';
+  if (!/^\d{6,20}$/.test(v.senderId)) return 'err_notify_sender';
+  var pkg = $(p + '-pkg').value.trim();
+  if (notifyUi[p].pkg && pkg && notifyUi[p].pkg !== pkg) return 'err_notify_pkg';
+  return null;
+}
+/** Reads google-services.json and keeps the client that belongs to the package in the form. */
+function readGoogleServices(p, text) {
+  var json = null;
+  try { json = JSON.parse(text); } catch (e) { json = null; }
+  var info = json && json.project_info;
+  var clients = json && json.client instanceof Array ? json.client : [];
+  if (!info || !clients.length) { showToast(t('notifyBad')); return; }
+  var wanted = $(p + '-pkg').value.trim(), chosen = null, names = [];
+  clients.forEach(function (c) {
+    var android = (c && c.client_info && c.client_info.android_client_info) || {};
+    var name = android.package_name || '';
+    if (name) names.push(name);
+    if (!chosen && (name === wanted || (!wanted && clients.length === 1))) chosen = c;
+  });
+  if (!chosen) {
+    showToast(t('notifyPkg').replace('{wanted}', wanted || '—').replace('{found}', names.join('، ') || '—'));
+    return;
+  }
+  var key = chosen.api_key && chosen.api_key[0] && chosen.api_key[0].current_key;
+  var appId = chosen.client_info && chosen.client_info.mobilesdk_app_id;
+  if (!key || !appId || !info.project_id || !info.project_number) { showToast(t('notifyIncomplete')); return; }
+  $(p + '-notify-appid').value = appId;
+  $(p + '-notify-key').value = key;
+  $(p + '-notify-project').value = info.project_id;
+  $(p + '-notify-sender').value = String(info.project_number);
+  notifyUi[p] = { pkg: chosen.client_info.android_client_info.package_name || '', bucket: info.storage_bucket || '' };
+  $(p + '-notify-values').classList.add('hidden');
+  renderNotify(p);
+}
+['web', 'html'].forEach(function (p) {
+  $(p + '-notify').addEventListener('change', function () {
+    if (this.checked && boot.notify === false) { this.checked = false; showToast(t('err_notify_missing')); return; }
+    renderNotify(p);
+  });
+  all('[data-nfile="' + p + '"]', function (b) {
+    b.addEventListener('click', function () { $(p + '-notify-file').click(); });
+  });
+  $(p + '-notify-file').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { readGoogleServices(p, String(reader.result)); };
+    reader.readAsText(file);
+    this.value = '';
+  });
+  all('[data-npaste="' + p + '"]', function (b) {
+    b.addEventListener('click', function () { $(p + '-notify-values').classList.toggle('hidden'); });
+  });
+  ['appid', 'key', 'project', 'sender'].forEach(function (f) {
+    $(p + '-notify-' + f).addEventListener('input', function () { renderNotify(p); });
   });
 });
 
@@ -833,6 +963,7 @@ function collect(prefix) {
   spec.circle = icons[prefix].circle;
   spec.orientation = orient[prefix];
   spec.ads = collectAds(prefix);
+  spec.notify = collectNotify(prefix);
   return spec;
 }
 
@@ -876,6 +1007,8 @@ document.addEventListener('click', function (e) {
   else if (d.shape) setIconShape(d.for, d.shape);
   else if (d.set) { if (d.set === 'lang') lang = d.value; else theme = d.value; applySettings(); }
   else if (d.build) {
+    var problem = notifyProblem(d.build);
+    if (problem) { showToast(t(problem)); return; }
     var spec = collect(d.build);
     openDialog(t('building'), '', false);
     bridge.build(JSON.stringify(spec));
@@ -1793,6 +1926,12 @@ function aiBuildApp(html) {
   });
   aiEnsurePerms();
   htmlLabels();
+  if (ai.perms.indexOf('الإشعارات') >= 0 || ai.perms.indexOf('android.permission.POST_NOTIFICATIONS') >= 0) {
+    $('html-notify').checked = true; // the panel is on the form: he uploads the file and presses Build
+    renderNotify('html');
+    showToast(t('aiNotify'));
+    return;
+  }
   if (update) {
     $('html-auto').checked = ai.auto !== 'no' && isPaid();
   }

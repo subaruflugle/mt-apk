@@ -371,6 +371,43 @@
                     </div>
                 </div>
 
+                <!-- الإشعارات -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                        <span><span class="block text-sm text-ink font-bold" data-i18n="addNotify">إشعارات (فايربيز)</span>
+                        <span class="block text-[11px] text-muted mt-1" data-i18n="addNotifyHint">بتطبيق فايربيز بتاعك — إشعار حقيقي بيوصل</span></span>
+                        <div class="relative inline-flex items-center">
+                            <input id="web-notify" type="checkbox" class="sr-only">
+                            <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                        </div>
+                    </label>
+                    <div id="web-notify-panel" class="hidden space-y-3 pt-1">
+                        <button type="button" data-nfile="web" class="btn-press w-full py-3 rounded-xl bg-card border border-borderSubtle text-ink text-sm font-bold" data-i18n="notifyPick">ارفع google-services.json</button>
+                        <input id="web-notify-file" type="file" accept="application/json,.json" class="hidden">
+                        <p id="web-notify-state" class="text-[11px] text-muted leading-relaxed">مفيش ملف لسه — ارفع الملف أو الصق القيم.</p>
+                        <button type="button" data-npaste="web" class="w-full text-xs font-bold text-brand" data-i18n="notifyPaste">أو الصق القيم بنفسك</button>
+                        <div id="web-notify-values" class="hidden space-y-2">
+                            <div class="space-y-1.5">
+                                <p class="text-xs text-muted" data-i18n="notifyAppId">معرّف التطبيق (App ID)</p>
+                                <input id="web-notify-appid" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="1:1234567890:android:abc123" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            </div>
+                            <div class="space-y-1.5">
+                                <p class="text-xs text-muted" data-i18n="notifyKey">مفتاح API</p>
+                                <input id="web-notify-key" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza..." class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            </div>
+                            <div class="space-y-1.5">
+                                <p class="text-xs text-muted" data-i18n="notifyProject">اسم المشروع (Project ID)</p>
+                                <input id="web-notify-project" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="my-project" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            </div>
+                            <div class="space-y-1.5">
+                                <p class="text-xs text-muted" data-i18n="notifySender">رقم المشروع (Sender ID)</p>
+                                <input id="web-notify-sender" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="1234567890" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-muted leading-relaxed" data-i18n="notifyApi">في كود صفحتك: MTNotify.getToken() ترجّع التوكن، وwindow.onMTToken(token) بتتنادى لما يوصل.</p>
+                    </div>
+                </div>
+
                 <!-- بطاقة: صورة التطبيق (الأيقونة) -->
                 <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-4">
                     <div class="flex items-center justify-between">
@@ -688,6 +725,43 @@
                             <p class="text-[11px] text-muted leading-relaxed" data-i18n="adsRewardedHint">في كود الصفحة: MTAds.showRewarded() ثم window.onMTReward = function()Ellipsis لتعطي المكافأة</p>
                         </div>
                         <p class="text-[11px] text-muted leading-relaxed" data-i18n="adsNote">المعرّفات من حسابك في AdMob أو Start.io. استخدم معرّفات حقيقية فقط عند النشر.</p>
+                    </div>
+                </div>
+
+                <!-- الإشعارات -->
+                <div class="bg-surface/90 border border-borderSubtle rounded-2xl p-4 space-y-3">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                        <span><span class="block text-sm text-ink font-bold" data-i18n="addNotify">إشعارات (فايربيز)</span>
+                        <span class="block text-[11px] text-muted mt-1" data-i18n="addNotifyHint">بتطبيق فايربيز بتاعك — إشعار حقيقي بيوصل</span></span>
+                        <div class="relative inline-flex items-center">
+                            <input id="html-notify" type="checkbox" class="sr-only">
+                            <span class="rtl-switch"><span class="rtl-switch-thumb"></span></span>
+                        </div>
+                    </label>
+                    <div id="html-notify-panel" class="hidden space-y-3 pt-1">
+                        <button type="button" data-nfile="html" class="btn-press w-full py-3 rounded-xl bg-card border border-borderSubtle text-ink text-sm font-bold" data-i18n="notifyPick">ارفع google-services.json</button>
+                        <input id="html-notify-file" type="file" accept="application/json,.json" class="hidden">
+                        <p id="html-notify-state" class="text-[11px] text-muted leading-relaxed">مفيش ملف لسه — ارفع الملف أو الصق القيم.</p>
+                        <button type="button" data-npaste="html" class="w-full text-xs font-bold text-brand" data-i18n="notifyPaste">أو الصق القيم بنفسك</button>
+                        <div id="html-notify-values" class="hidden space-y-2">
+                            <div class="space-y-1.5">
+                                <p class="text-xs text-muted" data-i18n="notifyAppId">معرّف التطبيق (App ID)</p>
+                                <input id="html-notify-appid" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="1:1234567890:android:abc123" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            </div>
+                            <div class="space-y-1.5">
+                                <p class="text-xs text-muted" data-i18n="notifyKey">مفتاح API</p>
+                                <input id="html-notify-key" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza..." class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            </div>
+                            <div class="space-y-1.5">
+                                <p class="text-xs text-muted" data-i18n="notifyProject">اسم المشروع (Project ID)</p>
+                                <input id="html-notify-project" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="my-project" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            </div>
+                            <div class="space-y-1.5">
+                                <p class="text-xs text-muted" data-i18n="notifySender">رقم المشروع (Sender ID)</p>
+                                <input id="html-notify-sender" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="1234567890" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-2.5 text-sm font-mono text-ink placeholder-muted outline-none transition text-left">
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-muted leading-relaxed" data-i18n="notifyApi">في كود صفحتك: MTNotify.getToken() ترجّع التوكن، وwindow.onMTToken(token) بتتنادى لما يوصل.</p>
                     </div>
                 </div>
 

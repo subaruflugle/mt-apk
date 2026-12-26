@@ -9,7 +9,9 @@ SDK=/usr/lib/android-sdk/platforms/android-23/android.jar
 aapt2 compile --dir template/res -o $T/adsres.zip
 aapt2 link -I $SDK --manifest test/ads-sample/AndroidManifest.xml --min-sdk-version 24 --target-sdk-version 35 \
   --version-code 1 --version-name __MT_VERSION__ -o $T/ads-template.apk $T/adsres.zip
-java -cp $T/classes PackagerTest build/template/base.apk app/res/drawable-nodpi/logo.png $T $T/ads-template.apk
+aapt2 link -I $SDK --manifest test/notify-sample/AndroidManifest.xml --min-sdk-version 24 --target-sdk-version 35 \
+  --version-code 1 --version-name __MT_VERSION__ -o $T/notify-template.apk $T/adsres.zip
+java -cp $T/classes PackagerTest build/template/base.apk app/res/drawable-nodpi/logo.png $T $T/ads-template.apk $T/notify-template.apk
 
 check() { grep -qF -- "$2" <<<"$1" || { echo "FAIL: missing $2"; echo "$1"; exit 1; }; }
 absent() { if grep -qF -- "$2" <<<"$1"; then echo "FAIL: unexpected $2"; exit 1; fi; }
@@ -46,6 +48,22 @@ absent "$A" '__MT_'
 absent "$A" 'com.mtapk.template.androidx'
 check "$(unzip -p $T/ads.apk assets/config.json)" '"ads":{"provider":"admob","appId":"ca-app-pub-3940256099942544~3347511713"'
 check "$(unzip -p $T/ads.apk assets/config.json)" '"rewarded":"ca-app-pub-3940256099942544/5224354917"'
+N=$(aapt2 dump xmltree --file AndroidManifest.xml $T/notify.apk)
+check "$N" 'A: package="com.example.notifysample"'
+check "$N" 'com.mtapk.template.MTService'
+check "$N" 'com.example.notifysample.firebaseinitprovider'
+check "$N" 'android.permission.POST_NOTIFICATIONS'
+check "$N" 'android.permission.INTERNET'
+check "$N" 'com.google.firebase.components.ComponentDiscoveryService'
+absent "$N" '__MT_'
+absent "$N" 'com.mtapk.template.firebaseinitprovider'
+check "$(unzip -p $T/notify.apk assets/firebase.json)" '"projectId":"mt-sample"'
+check "$(unzip -p $T/notify.apk assets/firebase.json)" '"senderId":"123456789012"'
+apksigner verify --min-sdk-version 24 $T/notify.apk
+zipalign -c 4 $T/notify.apk
+# an app made without a Firebase config carries nothing of it
+if unzip -l $T/web.apk | grep -q firebase.json; then echo "FAIL: a plain app has a Firebase config"; exit 1; fi
+if aapt2 dump xmltree --file AndroidManifest.xml $T/web.apk | grep -q POST_NOTIFICATIONS; then echo "FAIL: a plain app asks for notifications"; exit 1; fi
 S=$(aapt2 dump xmltree --file AndroidManifest.xml $T/startio.apk)
 check "$S" 'A: package="com.example.startio"'
 check "$S" '"203456789"'
@@ -65,4 +83,20 @@ if [ -f ads-out/template-ads.apk ]; then
   zipalign -c 4 $T/real/ads.apk
   ls -l ads-out/template-ads.apk
 fi
+# the real notifications templates (built by Gradle in CI) go through the same engine
+for t in notify notify-ads; do
+  if [ -f ads-out/template-$t.apk ]; then
+    mkdir -p $T/real-$t
+    java -cp $T/classes PackagerTest build/template/base.apk app/res/drawable-nodpi/logo.png $T/real-$t ads-out/template-ads.apk ads-out/template-$t.apk
+    R=$(aapt2 dump xmltree --file AndroidManifest.xml $T/real-$t/notify.apk)
+    check "$R" 'A: package="com.example.notifysample"'
+    check "$R" 'com.mtapk.template.MTService'
+    check "$R" 'com.google.firebase.MESSAGING_EVENT'
+    absent "$R" '__MT_'
+    if grep -E 'authorities|permission' <<<"$R" | grep -E '"com\.mtapk\.template\.[a-z-]+"|"com\.mtapk\.template\.[A-Z_]+"'; then echo "FAIL: a name still follows the template package"; exit 1; fi
+    apksigner verify --min-sdk-version 24 $T/real-$t/notify.apk
+    zipalign -c 4 $T/real-$t/notify.apk
+    ls -l ads-out/template-$t.apk
+  fi
+done
 echo "ALL CHECKS PASSED"

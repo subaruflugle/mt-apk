@@ -34,6 +34,8 @@ public final class ApkPackager {
             permissions.add("android.permission.ACCESS_NETWORK_STATE");
         }
 
+        if (spec.notify != null) permissions.add("android.permission.INTERNET"); // Firebase needs it
+
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         ZipOutputStream zip = new ZipOutputStream(bytes);
         ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(template));
@@ -51,6 +53,9 @@ public final class ApkPackager {
                 + (spec.updateUrl == null ? "" : ",\"update\":" + quote(spec.updateUrl))
                 + (spec.ads == null ? "" : ",\"ads\":" + spec.ads.toJson(spec.html != null)) + "}";
         put(zip, bytes, "assets/config.json", config.getBytes(StandardCharsets.UTF_8), false);
+        if (spec.notify != null) {
+            put(zip, bytes, "assets/firebase.json", spec.notify.toJson().getBytes(StandardCharsets.UTF_8), false);
+        }
         if (spec.html != null) put(zip, bytes, "assets/site/index.html", spec.html, false);
         zip.close();
         return bytes.toByteArray();

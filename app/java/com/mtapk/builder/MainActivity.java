@@ -332,6 +332,7 @@ public class MainActivity extends Activity {
             return new JSONObject()
                     .put("secret", secret)
                     .put("ads", hasAsset("template-ads.apk"))
+                    .put("notify", hasAsset("template-notify.apk") && hasAsset("template-notify-ads.apk"))
                     .put("lang", prefs().getString("lang", defaultLanguage()))
                     .put("deviceLang", Locale.getDefault().getLanguage())
                     .put("theme", prefs().getString("theme", "dark"))
@@ -665,6 +666,16 @@ public class MainActivity extends Activity {
             if (!isHtml) ads.rewarded = "";
             spec.ads = ads;
         }
+        JSONObject notifyConfig = o.optJSONObject("notify");
+        if (notifyConfig != null) {
+            Spec.Notify notify = new Spec.Notify();
+            notify.appId = notifyConfig.optString("appId").trim();
+            notify.apiKey = notifyConfig.optString("apiKey").trim();
+            notify.projectId = notifyConfig.optString("projectId").trim();
+            notify.senderId = notifyConfig.optString("senderId").trim();
+            notify.storageBucket = notifyConfig.optString("storageBucket").trim();
+            spec.notify = notify;
+        }
         if (!o.isNull("icon")) spec.iconPng = Base64.decode(o.getString("icon"), Base64.DEFAULT);
         String error = spec.validate();
         if (error != null) return error;
@@ -718,7 +729,12 @@ public class MainActivity extends Activity {
         if (autoUpdate) spec.updateUrl = Server.BASE + "/p/" + id;
 
         if (spec.ads != null && !hasAsset("template-ads.apk")) return "err_ads_missing";
-        InputStream in = getAssets().open(spec.ads != null ? "template-ads.apk" : "template.apk");
+        // four templates: plain, ads, notifications, and both together
+        String asset = spec.ads != null
+                ? (spec.notify != null ? "template-notify-ads.apk" : "template-ads.apk")
+                : (spec.notify != null ? "template-notify.apk" : "template.apk");
+        if (!hasAsset(asset)) return spec.notify != null ? "err_notify_missing" : "err_ads_missing";
+        InputStream in = getAssets().open(asset);
         byte[] template = ApkPackager.readAll(in);
         in.close();
         apk = ApkSignerV2.sign(ApkPackager.build(template, spec), keys.key, keys.cert);
@@ -730,6 +746,7 @@ public class MainActivity extends Activity {
                 .put("permissions", o.getJSONArray("permissions")).put("autoUpdate", autoUpdate)
                 .put("circle", o.optBoolean("circle")).put("orientation", spec.orientation)
                 .put("ads", adsConfig == null ? JSONObject.NULL : adsConfig)
+                .put("notify", notifyConfig == null ? JSONObject.NULL : notifyConfig)
                 .put("updated", System.currentTimeMillis()).put("synced", false);
         Projects.save(this, project, spec.html, spec.iconPng);
         // once published, installed copies keep asking, so keep feeding them

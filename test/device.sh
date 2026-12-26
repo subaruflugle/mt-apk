@@ -42,6 +42,15 @@ if [ -f build/test/real/ads.apk ]; then
   adb shell pidof com.example.adsample
   ! adb logcat -d | grep -A8 "FATAL EXCEPTION"
 fi
+# an app made from the notifications template must start and stay up (this config is a sample, not a real project)
+if [ -f build/test/real-notify/notify.apk ]; then
+  adb install build/test/real-notify/notify.apk
+  adb logcat -c
+  adb shell am start -W -n com.example.notifysample/com.mtapk.template.MainActivity
+  sleep 12; adb exec-out screencap -p > screens/notify.png
+  adb shell pidof com.example.notifysample
+  ! adb logcat -d | grep -A8 "FATAL EXCEPTION"
+fi
 adb shell pm clear com.mtapk.builder
 run_phase update
 run_phase delete

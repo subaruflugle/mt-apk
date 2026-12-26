@@ -58,6 +58,29 @@ public class PackagerTest {
             ads.ads.banner = ads.ads.interstitial = "";
             if (ads.validate() == null) throw new AssertionError("accepted ads without any unit");
         }
+        if (args.length > 4) { // the notifications template: the Firebase values become assets/firebase.json
+            byte[] notifyTemplate = Files.readAllBytes(Paths.get(args[4]));
+            Spec push = new Spec();
+            push.appName = "Notify Sample";
+            push.packageName = "com.example.notifysample";
+            push.versionName = "1.0";
+            push.html = html.html;
+            push.iconPng = web.iconPng;
+            push.notify = new Spec.Notify();
+            push.notify.appId = "1:123456789012:android:abc123def456";
+            push.notify.apiKey = "AIzaSyD1234567890abcdefghijklmnopqrst";
+            push.notify.projectId = "mt-sample";
+            push.notify.senderId = "123456789012";
+            Files.write(Paths.get(args[2], "notify.apk"), ApkSignerV2.sign(ApkPackager.build(notifyTemplate, push), pair.getPrivate(), SelfSigned.create(pair)));
+            push.notify.appId = "not-an-app-id";
+            if (push.validate() == null) throw new AssertionError("accepted a bad firebase app id");
+            push.notify.appId = "1:123456789012:android:abc123def456";
+            push.notify.senderId = "";
+            if (push.validate() == null) throw new AssertionError("accepted firebase without a sender");
+            push.notify.senderId = "123456789012";
+            push.notify.apiKey = "not-a-key";
+            if (push.validate() == null) throw new AssertionError("accepted a bad firebase api key");
+        }
         for (String bad : Arrays.asList("abc", "com..x", "1a.b", "com.x-y")) {
             web.packageName = bad;
             if (web.validate() == null) throw new AssertionError("accepted " + bad);

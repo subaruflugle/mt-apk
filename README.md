@@ -28,6 +28,14 @@
 - ملف HTML واحد فقط (ضع CSS و JavaScript داخله).
 - مفتاح توقيع التطبيقات المصنوعة محفوظ داخل MT APK: لو حذفته فلن تستطيع تحديث تطبيقاتك القديمة.
 
+## Notifications (Firebase)
+
+- **الإشعارات**: في نموذج البناء، شغّل «إشعارات (فايربيز)» وارفع `google-services.json` من مشروع فايربيز بتاعك (أو الصق القيم: App ID، مفتاح API، Project ID، Sender ID). الملف لازم يكون فيه الباكدج اللي بتكتبه في النموذج، وإلا التطبيق يرفض ويقول السبب.
+- التطبيق الناتج فيه Firebase Messaging وخدمة بتعرض الإشعار، وصلاحية `POST_NOTIFICATIONS` مع طلبها وقت الفتح على أندرويد 13+.
+- في كود صفحتك: `MTNotify.getToken()` ترجّع توكن الجهاز، و`window.onMTToken(token)` بتتنادى لما يوصل أو يتغيّر — ابعت التوكن للسيرفر بتاعك وهو اللي يبعت الرسايل.
+- التطبيقات اللي من غير ملف فايربيز بتتبني زي ما هي بالظبط، من غير أي زيادة.
+- القوالب: `notify/` و`notify-ads/` (زي `ads/`) بتتبني في CI وتتحط جوه التطبيق كـ`template-notify.apk` و`template-notify-ads.apk`.
+
 ## Subscriptions, HTML editor, orientation, ads
 
 - **Plans** (weekly / monthly / yearly) are activated by the admin from Settings → Users after the user pays by WhatsApp. Free: 5 apps, no updates, no ads.

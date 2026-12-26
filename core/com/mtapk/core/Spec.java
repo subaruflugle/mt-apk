@@ -21,6 +21,8 @@ public class Spec {
     public String orientation = "auto";
     /** Ads to put in the app; null for none (needs the ads template). */
     public Ads ads;
+    /** The user's own Firebase project; null for an app without notifications (needs a notify template). */
+    public Notify notify;
 
     /** Ad network settings: AdMob or Start.io. Every unit id is optional, empty means that kind is off. */
     public static class Ads {
@@ -55,6 +57,30 @@ public class Spec {
         }
     }
 
+    /**
+     * The values of the user's google-services.json that this app needs. They are written into
+     * assets/firebase.json, which the template's Notify class turns into the Firebase app.
+     */
+    public static class Notify {
+        public String appId = "", apiKey = "", projectId = "", senderId = "", storageBucket = "";
+
+        /** Null when every value has the shape Firebase itself accepts, otherwise the error key. */
+        public String error() {
+            if (!appId.matches("1:\\d{6,20}:(android|web):[0-9a-fA-F]{4,64}")) return "err_notify_appid";
+            if (!apiKey.matches("AIza[0-9A-Za-z_\\-]{30,50}")) return "err_notify_key";
+            if (!projectId.matches("[a-z0-9][a-z0-9-]{2,40}")) return "err_notify_project";
+            if (!senderId.matches("\\d{6,20}")) return "err_notify_sender";
+            if (!storageBucket.isEmpty() && !storageBucket.matches("[A-Za-z0-9._-]{3,120}")) return "err_notify";
+            return null;
+        }
+
+        /** The "firebase" object of assets/firebase.json; every value is checked by error(). */
+        public String toJson() {
+            return "{\"appId\":\"" + appId + "\",\"apiKey\":\"" + apiKey + "\",\"projectId\":\"" + projectId
+                    + "\",\"senderId\":\"" + senderId + "\",\"storageBucket\":\"" + storageBucket + "\"}";
+        }
+    }
+
     /** Returns null when valid, otherwise an error key (translated by the interface). */
     public String validate() {
         if (appName == null || appName.trim().isEmpty()) return "err_name";
@@ -67,6 +93,10 @@ public class Spec {
         if (html != null && html.length == 0) return "err_html";
         if (iconPng == null) return "err_icon";
         if (ads != null && !ads.valid()) return "err_ads";
+        if (notify != null) {
+            String error = notify.error();
+            if (error != null) return error;
+        }
         return null;
     }
 }
