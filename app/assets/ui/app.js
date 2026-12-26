@@ -1115,6 +1115,7 @@ var AI_TEXT = {
     splash: 'شاشة البداية تتحرك؟',
     size: 'حدد العرض والطول لو عايز (مثال: 360×640)، أو سيبها عليك.',
     ads: 'تحب نحط إعلانات؟',
+    notifyQ: 'تحب يبقى فيه إشعارات (فايربيز)؟',
     yes: 'نعم', no: 'لا', you: 'سيبها عليك',
     build: 'عايز ابني',
     project: 'تعدّل أنهي مشروع؟',
@@ -1167,6 +1168,7 @@ var AI_TEXT = {
     splash: 'Should the start screen be animated?',
     size: 'Set the width and height if you want (e.g. 360×640), or leave it to me.',
     ads: 'Do you want ads in it?',
+    notifyQ: 'Do you want notifications (Firebase) in it?',
     yes: 'Yes', no: 'No', you: 'You pick',
     build: 'Build it',
     project: 'Which project do we change?',
@@ -1221,7 +1223,7 @@ function aiPermLabel(p) { return lang === 'ar' ? p.id : p.en; }
 
 function aiReset() {
   ai = {
-    mode: 'build', project: null, perms: ['إنترنت'], colour: '', splash: '', auto: '', ads: '',
+    mode: 'build', project: null, perms: ['إنترنت'], colour: '', splash: '', auto: '', ads: '', notify: '',
     size: { w: '', h: '' }, name: '', pkg: '', idea: '', answers: {}, busy: false, step: 'hi',
     design: '', designHtml: '', designData: null, focusScreen: '', prev: null, frame: null,
     photo: '', photoIcon: false, file: null, ownHtml: '', extraPerms: [], adIds: null, pending: '', pct: 0, mood: 'idle',
@@ -1435,6 +1437,10 @@ function aiSubmit(text) {
   if (step === 'ads') {
     ai.ads = said === aiWord('yes') ? 'yes' : said === aiWord('no') ? 'no' : '';
     if (ai.ads === 'yes' && boot.ads !== false) { ai.step = 'adsApp'; return aiSay(aiWord('adsApp'), [], 'point'); }
+    ai.step = 'notify'; return aiAsk();
+  }
+  if (step === 'notify') {
+    ai.notify = said === aiWord('yes') ? 'yes' : said === aiWord('no') ? 'no' : '';
     return aiAfterAds();
   }
   if (step === 'adsApp') {
@@ -1460,7 +1466,7 @@ function aiSubmit(text) {
       ai.adIds.interstitial = inter;
     }
     aiSay(aiWord('adsReady'), [], 'happy');
-    return aiAfterAds();
+    ai.step = 'notify'; return aiAsk();
   }
   if (step === 'auto') {
     ai.auto = said === aiWord('yes') ? 'yes' : said === aiWord('no') ? 'no' : '';
@@ -1518,6 +1524,7 @@ function aiAsk(keepChips) {
   if (step === 'size') { aiSay(aiWord('size'), [aiWord('you')]); return; }
   if (step === 'auto') { aiSay(aiWord('auto'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
   if (step === 'ads') { aiSay(aiWord('ads'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
+  if (step === 'notify') { aiSay(aiWord('notifyQ'), [aiWord('yes'), aiWord('no'), aiWord('you')]); return; }
 }
 
 /** The answers, as the server and the design brief want them. */
@@ -1528,6 +1535,7 @@ function aiAnswers() {
   if (ai.mode === 'update') {
     out['تحديثات تلقائية'] = ai.auto === 'yes' ? 'نعم' : ai.auto === 'no' ? 'لا' : you;
     out['إعلانات'] = ai.ads === 'yes' ? 'نعم' : ai.ads === 'no' ? 'لا' : you;
+    out['إشعارات'] = ai.notify === 'yes' ? 'نعم' : ai.notify === 'no' ? 'لا' : you;
   } else {
     out['اسم التطبيق'] = ai.name || you;
     out['اسم الباكدج'] = ai.pkg || you;
@@ -1535,6 +1543,7 @@ function aiAnswers() {
     var perms = ai.perms.slice();
     ai.extraPerms.forEach(function (p) { perms.push(p.replace('android.permission.', '')); });
     out['الصلاحيات'] = perms.join('، ') || you;
+    out['إشعارات'] = ai.notify === 'yes' ? 'نعم' : ai.notify === 'no' ? 'لا' : you;
     out['شاشة البداية متحركة'] = ai.splash === 'yes' ? 'نعم' : ai.splash === 'no' ? 'لا' : you;
     if (ai.size.w || ai.size.h) out['المقاس'] = (ai.size.w || '؟') + '×' + (ai.size.h || '؟');
   }
@@ -1949,7 +1958,9 @@ function aiBuildApp(html) {
   });
   aiEnsurePerms();
   htmlLabels();
-  if (ai.perms.indexOf('الإشعارات') >= 0 || ai.perms.indexOf('android.permission.POST_NOTIFICATIONS') >= 0) {
+  var wantsNotify = ai.notify === 'yes' || (ai.notify !== 'no'
+    && (ai.perms.indexOf('الإشعارات') >= 0 || ai.perms.indexOf('android.permission.POST_NOTIFICATIONS') >= 0));
+  if (wantsNotify && boot.notify !== false) {
     $('html-notify').checked = true; // the panel is on the form: he uploads the file and presses Build
     renderNotify('html');
     showToast(t('aiNotify'));
