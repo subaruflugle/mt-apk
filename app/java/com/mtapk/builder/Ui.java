@@ -29,8 +29,7 @@ final class Ui {
 
     static synchronized void open(Context context) throws Exception {
         if (files != null) return;
-        byte[] zip = unzipAll(decrypt(context));
-        files = zip;
+        files = unzipAll(decrypt(context));
     }
 
     /** The answer for one request, or null when the interface cannot be opened at all. */
