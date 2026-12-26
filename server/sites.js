@@ -93,8 +93,8 @@ function md5(text) {
 }
 
 /** One Pages project per site, so every site has its own free <name>.pages.dev. */
-async function pagesProject(env, base) {
-  for (let i = 0; i < 6; i++) {
+async function pagesProject(env, base, exact) {
+  for (let i = 0; i < (exact ? 1 : 6); i++) {
     const name = i === 0 ? base : `${base}-${i + 1}`;
     const r = await cf(env, '/pages/projects', {
       method: 'POST', headers: { 'content-type': 'application/json' },
@@ -592,10 +592,14 @@ async function createSite(request, env, me, limit) {
   const style = String(body.style || '');
   const user = String(body.adminUser || '').trim();
   const pass = String(body.adminPass || '');
+  const domain = String(body.domain || '').trim().toLowerCase();
   if (name.length < 2) return json({ error: 'bad_name', message: 'اسم الموقع قصير' }, 400);
   if (!STYLES.includes(style)) return json({ error: 'bad_style', message: 'اختار ستايل من التلاتة' }, 400);
   if (!/^[a-zA-Z0-9_.]{3,20}$/.test(user)) return json({ error: 'bad_user', message: 'اسم المستخدم ٣–٢٠ حرف إنجليزي أو رقم' }, 400);
   if (pass.length < 6 || pass.length > 100) return json({ error: 'bad_pass', message: 'كلمة المرور ٦ أحرف على الأقل' }, 400);
+  if (domain && !/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(domain)) {
+    return json({ error: 'bad_domain', message: 'اسم الدومين ٣–٤٠ حرف: حروف إنجليزي صغيرة وأرقام وشرطات، ويبدأ وينتهي بحرف أو رقم' }, 400);
+  }
   await schema(env);
   // free sites count for the life of the account, paid ones since the plan was activated.
   // limit === null means no cap at all (the MT APK admin), the same as apps and the assistant.
@@ -607,16 +611,25 @@ async function createSite(request, env, me, limit) {
   if (!unlimited && count.n >= max) {
     return json({ error: 'site_limit', message: `خطتك الحالية بتسمح بـ ${max} مواقع. امسح موقع قديم أو رقّي الخطة.`, max }, 429);
   }
-  // the subdomain comes from the name; a name that is taken gets a number after it
-  const base = slugify(name);
+  // a domain the user typed is used exactly; a name alone gets one made from it, with a number if taken
   let slug = '';
-  for (let i = 0; i < 6 && !slug; i++) {
-    const candidate = i === 0 ? base : `${base}-${i + 1}`;
-    const taken = await env.DB.prepare('SELECT 1 FROM sites WHERE slug = ?').bind(candidate).first();
-    if (!taken) slug = candidate;
+  if (domain) {
+    const used = await env.DB.prepare('SELECT 1 FROM sites WHERE slug = ?').bind(domain).first();
+    if (used) return json({ error: 'domain_taken', message: 'الدومين ده مستخدم عندك بالفعل. اختار اسم تاني.' }, 409);
+    slug = domain;
+  } else {
+    const base = slugify(name);
+    for (let i = 0; i < 6 && !slug; i++) {
+      const candidate = i === 0 ? base : `${base}-${i + 1}`;
+      const taken = await env.DB.prepare('SELECT 1 FROM sites WHERE slug = ?').bind(candidate).first();
+      if (!taken) slug = candidate;
+    }
+    if (!slug) return json({ error: 'busy', message: 'جرّب تاني بعد لحظة' }, 503);
   }
-  if (!slug) return json({ error: 'busy', message: 'جرّب تاني بعد لحظة' }, 503);
-  const project = pagesReady(env) ? await pagesProject(env, slug) : null;
+  const project = pagesReady(env) ? await pagesProject(env, slug, !!domain) : null;
+  if (domain && pagesReady(env) && !project) {
+    return json({ error: 'domain_busy', message: 'الدومين ده محجوز على Cloudflare. جرّب اسم تاني.' }, 409);
+  }
   const salt = random(16);
   const data = blank(style, name);
   await env.DB.prepare(

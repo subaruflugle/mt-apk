@@ -88,7 +88,18 @@ var T = {
     update: 'هذا الإصدار قديم، حدّث التطبيق عشان تكمل',
     err_login: 'سجل الدخول أولاً', pub_login: 'تم إنشاء التطبيق لكن لم يُنشر. سجل الخروج ثم ادخل وابنِه مرة أخرى.',
     projects: 'المشاريع', projectsSub: 'كل تطبيقاتك محفوظة في حسابك',
-    newSiteCard: 'إنشاء موقع', newSiteCardSub: 'موقع كامل بلينك وصفحة مالك خاصة', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
+    newSiteCard: 'إنشاء موقع', newSiteCardSub: 'موقع كامل بلينك وصفحة مالك خاصة',
+    siteTitle: 'إنشاء موقع', sitePick: 'اختار شكل الموقع', sitePickBad: 'اختار قالب الأول',
+    siteTplApp: 'موقع يعرض تطبيق', siteTplAppSub: 'صفحة لتطبيقك فيها اللينك والتحميل',
+    siteTplStore: 'متجر منتجات', siteTplStoreSub: 'منتجات بصور وأسعار وصفحة لكل منتج',
+    siteTplPosts: 'موقع منشورات', siteTplPostsSub: 'منشورات ومقالات مرتبة تحت بعض',
+    siteNameLabel: 'الاسم الظاهر على الموقع', siteNamePh: 'مثال: مجلة سطر', siteNameHint: 'ده اللي هيظهر في العنوان وعلى صفحة المالك.',
+    siteDomainLabel: 'اسم الدومين', siteDomainHint: 'حروف إنجليزي صغيرة وأرقام وشرطات، ويبدأ وينتهي بحرف أو رقم.',
+    siteDomainBad: 'الدومين لازم ٣–٤٠ حرف: حروف إنجليزي صغيرة وأرقام وشرطات، ويبدأ وينتهي بحرف أو رقم.',
+    siteAdminHead: 'حساب الأدمن', siteUserPh: 'اسم المستخدم', sitePassPh: 'كلمة المرور',
+    siteAdminHint: 'باليوزر والباسورد دول هتدخل بيهم لوحة المالك. متنساهمش.',
+    siteNext: 'التالي', siteCreate: 'إنشاء الموقع', siteDoneHead: 'الموقع جاهز',
+    siteLinkLabel: 'الرابط', siteAdminLabel2: 'لوحة المالك', siteWait: 'بجهّز الموقع…', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
     sync_later: 'سيُحفظ في حسابك عند توفر الإنترنت',
     updateTitle: 'تحديث المشروع', edit: 'تحديث', del: 'حذف', confirmDel: 'اضغط مرة أخرى للحذف',
     newVersionTitle: 'هناك تحديث جديد',
@@ -193,7 +204,18 @@ var T = {
     update: 'This version is out of date, update the app to continue',
     err_login: 'Sign in first', pub_login: 'Built but not published. Sign out, sign in and build again.',
     projects: 'Projects', projectsSub: 'All your apps, saved to your account',
-    newSiteCard: 'New website', newSiteCardSub: 'A live site with its own admin page', noProjects: 'No projects yet. Every app you build shows up here.',
+    newSiteCard: 'New website', newSiteCardSub: 'A live site with its own admin page',
+    siteTitle: 'New website', sitePick: 'Pick the look of the site', sitePickBad: 'Pick a template first',
+    siteTplApp: 'App showcase', siteTplAppSub: 'One page for your app with its link and download',
+    siteTplStore: 'Product store', siteTplStoreSub: 'Products with pictures, prices and a page each',
+    siteTplPosts: 'Posts site', siteTplPostsSub: 'Posts and articles one under the other',
+    siteNameLabel: 'The name shown on the site', siteNamePh: 'For example: Satr Journal', siteNameHint: 'This is what appears in the title and on the admin page.',
+    siteDomainLabel: 'Domain name', siteDomainHint: 'Lowercase letters, numbers and dashes; it starts and ends with a letter or number.',
+    siteDomainBad: 'The domain must be 3-40 characters: lowercase letters, numbers and dashes, starting and ending with a letter or number.',
+    siteAdminHead: 'Admin account', siteUserPh: 'Username', sitePassPh: 'Password',
+    siteAdminHint: 'These open the admin page. Do not forget them.',
+    siteNext: 'Next', siteCreate: 'Create the site', siteDoneHead: 'The site is ready',
+    siteLinkLabel: 'Link', siteAdminLabel2: 'Admin page', siteWait: 'Setting the site up…', noProjects: 'No projects yet. Every app you build shows up here.',
     sync_later: 'Will be saved to your account when online',
     updateTitle: 'Update project', edit: 'Update', del: 'Delete', confirmDel: 'Tap again to delete',
     newVersionTitle: 'A new update is available',
@@ -1295,11 +1317,100 @@ function aiOpen() {
   navigateTo('screen-ai');
 }
 
-/** The home card: opens the assistant straight on the website questions. */
-function openNewSite() {
-  aiOpen();
-  if (user) { ai.mode = 'site'; ai.step = 'siteName'; aiAsk(); return; }
-  aiSay(aiWord('siteNoLogin'), [aiWord('newApp')], 'think');
+/** The website section: four steps and a result, no chat. */
+var siteW = { step: 1, style: '', name: '', domain: '', user: '', pass: '', busy: false, url: '', admin: '' };
+
+function openSiteWizard() {
+  if (!user) { showToast(t('aiNoLogin')); return; }
+  siteW = { step: 1, style: '', name: '', domain: '', user: '', pass: '', busy: false, url: '', admin: '' };
+  ['site-name', 'site-domain', 'site-user', 'site-pass'].forEach(function (id) { if ($(id)) $(id).value = ''; });
+  all('.site-tpl', function (b) { b.style.borderColor = ''; });
+  siteErr('');
+  paintSiteW();
+  navigateTo('screen-site');
+}
+
+function siteErr(message) {
+  var e = $('site-err');
+  if (!e) return;
+  e.textContent = message || '';
+  e.classList.toggle('hidden', !message);
+}
+
+function paintSiteW() {
+  for (var i = 1; i <= 5; i++) { var box = $('site-step-' + i); if (box) box.classList.toggle('hidden', i !== siteW.step); }
+  var no = $('site-step-no');
+  if (no) no.textContent = siteW.step <= 4 ? siteW.step + '/4' : '';
+  var next = $('site-next');
+  if (next) {
+    next.textContent = siteW.step === 4 ? t('siteCreate') : t('siteNext');
+    next.classList.toggle('hidden', siteW.step === 5);
+    next.disabled = siteW.busy;
+  }
+}
+
+/** One step forward, checking only that step's field. */
+function siteNext() {
+  if (siteW.busy) return;
+  siteErr('');
+  var step = siteW.step;
+  if (step === 1) {
+    if (!siteW.style) return siteErr(t('sitePickBad'));
+    siteW.step = 2;
+    paintSiteW();
+    if ($('site-name')) $('site-name').focus();
+    return;
+  }
+  if (step === 2) {
+    var name = $('site-name').value.trim();
+    if (name.length < 2) return siteErr(t('siteNameBad'));
+    siteW.name = name.slice(0, 60);
+    siteW.step = 3;
+    paintSiteW();
+    if ($('site-domain')) $('site-domain').focus();
+    return;
+  }
+  if (step === 3) {
+    var domain = $('site-domain').value.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(domain)) return siteErr(t('siteDomainBad'));
+    siteW.domain = domain;
+    siteW.step = 4;
+    paintSiteW();
+    if ($('site-user')) $('site-user').focus();
+    return;
+  }
+  if (step === 4) {
+    var user2 = $('site-user').value.trim().replace(/\s+/g, '');
+    if (!/^[a-zA-Z0-9_.]{3,20}$/.test(user2)) return siteErr(t('siteUserBad'));
+    var pass = $('site-pass').value;
+    if (pass.length < 6 || pass.length > 100) return siteErr(t('sitePassBad'));
+    siteW.user = user2;
+    siteW.pass = pass;
+    return siteCreateNow();
+  }
+}
+
+function siteCreateNow() {
+  siteW.busy = true;
+  paintSiteW();
+  var next = $('site-next');
+  if (next) next.textContent = t('siteWait');
+  api('POST', '/site/create', {
+    name: siteW.name, style: siteW.style, domain: siteW.domain, adminUser: siteW.user, adminPass: siteW.pass
+  }, function (error, data) {
+    siteW.busy = false;
+    if (error || !data || !data.url) {
+      paintSiteW();
+      siteErr(data && data.message ? data.message : t(error === 'login' ? 'siteNoLogin' : 'siteFail'));
+      return;
+    }
+    siteW.url = data.url;
+    siteW.admin = data.admin;
+    if ($('site-url')) $('site-url').textContent = data.url;
+    if ($('site-admin-url')) $('site-admin-url').textContent = data.admin;
+    siteW.step = 5;
+    paintSiteW();
+  });
 }
 
 function aiQuota() {
@@ -2281,7 +2392,19 @@ if (bridge && bridge.updateInfo) {
 }
 
 $('ai-fab').addEventListener('click', aiOpen);
-if ($('home-new-site')) $('home-new-site').addEventListener('click', openNewSite);
+if ($('home-new-site')) $('home-new-site').addEventListener('click', openSiteWizard);
+all('.site-tpl', function (b) {
+  b.addEventListener('click', function () {
+    siteW.style = b.getAttribute('data-tpl');
+    all('.site-tpl', function (x) { x.style.borderColor = ''; });
+    b.style.borderColor = '#E11D48';
+    siteErr('');
+  });
+});
+if ($('site-next')) $('site-next').addEventListener('click', siteNext);
+if ($('site-open')) $('site-open').addEventListener('click', function () { if (bridge && siteW.url) bridge.openUrl(siteW.url); });
+if ($('site-open-admin')) $('site-open-admin').addEventListener('click', function () { if (bridge && siteW.admin) bridge.openUrl(siteW.admin); });
+if ($('site-again')) $('site-again').addEventListener('click', openSiteWizard);
 $('ai-lang').addEventListener('click', aiLang);
 $('ai-send').addEventListener('click', function () {
   var box = $('ai-idea');

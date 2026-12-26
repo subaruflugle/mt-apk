@@ -250,6 +250,16 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Links the page may hand to the phone: WhatsApp, our own pages, and a site the assistant made. */
+    private static boolean openable(String url) {
+        if (url == null) return false;
+        if (url.startsWith("https://wa.me/") || url.startsWith("https://mtapk.pages.dev")
+                || url.startsWith("https://console.firebase.google.com/")) return true;
+        // the sites worker's own admin pages, and any site on its own pages.dev subdomain
+        return url.startsWith("https://mt-apk-sites.adhm60160.workers.dev/")
+                || url.matches("^https://[a-z0-9][a-z0-9-]*\\.pages\\.dev(/.*)?$");
+    }
+
     /** A newer release exists: the page shows the update dialog and the user decides. */
     void offerUpdate(final String json) {
         runOnUiThread(new Runnable() {
@@ -566,8 +576,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openUrl(String s, String url) {
-            if (!ok(s) || !(url.startsWith("https://wa.me/") || url.startsWith("https://mtapk.pages.dev")
-                    || url.startsWith("https://console.firebase.google.com/"))) return;
+            if (!ok(s) || !openable(url)) return;
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             } catch (Exception e) {

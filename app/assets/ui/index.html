@@ -161,6 +161,125 @@
         <!-- ========================================================= -->
         <!-- 2. شاشة تحويل موقع إلى تطبيق (WEB TO APP SCREEN)          -->
         <!-- ========================================================= -->
+        <!-- ========================================================= -->
+        <!-- إنشاء موقع: أربع خطوات وشاشة نتيجة، مش شات                    -->
+        <!-- ========================================================= -->
+        <section id="screen-site" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
+            <header class="bg-obsidian/85 border-b border-borderSubtle px-4 py-3 flex items-center justify-between">
+                <button type="button" data-go="screen-home" class="btn-press w-10 h-10 rounded-xl bg-card border border-borderSubtle flex items-center justify-center text-ink2">
+                    <svg class="w-5 h-5 rtl-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <h2 class="text-base font-bold text-ink" data-i18n="siteTitle">إنشاء موقع</h2>
+                <span id="site-step-no" class="text-xs font-mono text-muted w-10 text-center" dir="ltr"></span>
+            </header>
+
+            <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 space-y-3">
+
+                <!-- ١) القالب -->
+                <div id="site-step-1" class="space-y-3">
+                    <p class="text-xs text-muted" data-i18n="sitePick">اختار شكل الموقع</p>
+
+                    <button type="button" class="site-tpl btn-press w-full text-start rounded-2xl bg-card border border-borderSubtle p-3 flex items-center gap-3" data-tpl="app" style="transition:border-color .15s">
+                        <div class="shrink-0 rounded-xl overflow-hidden" style="width:62px;height:78px;background:#0b0d12;border:1px solid rgba(255,255,255,.08)">
+                            <div style="height:16px;background:linear-gradient(135deg,#E11D48,#7f1d3a)"></div>
+                            <div style="padding:6px 7px">
+                                <div style="height:7px;border-radius:3px;background:#E11D48;width:66%"></div>
+                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.20);margin-top:6px"></div>
+                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:4px;width:80%"></div>
+                                <div style="height:9px;border-radius:3px;background:rgba(225,29,72,.55);margin-top:7px;width:52%"></div>
+                            </div>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-bold text-ink" data-i18n="siteTplApp">موقع يعرض تطبيق</h3>
+                            <p class="text-[11px] text-muted mt-0.5" data-i18n="siteTplAppSub">صفحة لتطبيقك فيها اللينك والتحميل</p>
+                        </div>
+                    </button>
+
+                    <button type="button" class="site-tpl btn-press w-full text-start rounded-2xl bg-card border border-borderSubtle p-3 flex items-center gap-3" data-tpl="store" style="transition:border-color .15s">
+                        <div class="shrink-0 rounded-xl overflow-hidden" style="width:62px;height:78px;background:#0d0b08;border:1px solid rgba(255,255,255,.08)">
+                            <div style="height:16px;background:linear-gradient(135deg,#F59E0B,#7c4a09)"></div>
+                            <div style="padding:6px 7px;display:grid;grid-template-columns:1fr 1fr;gap:4px">
+                                <div style="height:22px;border-radius:3px;background:rgba(245,158,11,.35)"></div>
+                                <div style="height:22px;border-radius:3px;background:rgba(255,255,255,.10)"></div>
+                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.20)"></div>
+                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.12)"></div>
+                            </div>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-bold text-ink" data-i18n="siteTplStore">متجر منتجات</h3>
+                            <p class="text-[11px] text-muted mt-0.5" data-i18n="siteTplStoreSub">منتجات بصور وأسعار وصفحة لكل منتج</p>
+                        </div>
+                    </button>
+
+                    <button type="button" class="site-tpl btn-press w-full text-start rounded-2xl bg-card border border-borderSubtle p-3 flex items-center gap-3" data-tpl="posts" style="transition:border-color .15s">
+                        <div class="shrink-0 rounded-xl overflow-hidden" style="width:62px;height:78px;background:#080b0d;border:1px solid rgba(255,255,255,.08)">
+                            <div style="height:16px;background:linear-gradient(135deg,#38BDF8,#0b4a6f)"></div>
+                            <div style="padding:6px 7px">
+                                <div style="height:16px;border-radius:3px;background:rgba(56,189,248,.30)"></div>
+                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.20);margin-top:5px"></div>
+                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:4px;width:70%"></div>
+                                <div style="height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:4px;width:85%"></div>
+                            </div>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-bold text-ink" data-i18n="siteTplPosts">موقع منشورات</h3>
+                            <p class="text-[11px] text-muted mt-0.5" data-i18n="siteTplPostsSub">منشورات ومقالات مرتبة تحت بعض</p>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- ٢) الاسم الظاهر -->
+                <div id="site-step-2" class="hidden space-y-2">
+                    <p class="text-xs text-muted" data-i18n="siteNameLabel">الاسم الظاهر على الموقع</p>
+                    <input id="site-name" type="text" maxlength="60" data-i18n-ph="siteNamePh" placeholder="مثال: مجلة سطر" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none transition">
+                    <p class="text-[11px] text-muted leading-relaxed" data-i18n="siteNameHint">ده اللي هيظهر في العنوان وعلى صفحة المالك.</p>
+                </div>
+
+                <!-- ٣) اسم الدومين -->
+                <div id="site-step-3" class="hidden space-y-2">
+                    <p class="text-xs text-muted" data-i18n="siteDomainLabel">اسم الدومين</p>
+                    <div class="flex items-center bg-card border border-borderSubtle focus-within:border-brand rounded-xl px-3.5">
+                        <input id="site-domain" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" placeholder="my-site" class="flex-1 bg-transparent py-3 text-sm text-ink placeholder-muted outline-none">
+                        <span class="text-xs text-muted shrink-0" dir="ltr">.pages.dev</span>
+                    </div>
+                    <p class="text-[11px] text-muted leading-relaxed" data-i18n="siteDomainHint">حروف إنجليزي صغيرة وأرقام وشرطات، ويبدأ وينتهي بحرف أو رقم.</p>
+                </div>
+
+                <!-- ٤) حساب الأدمن -->
+                <div id="site-step-4" class="hidden space-y-3">
+                    <p class="text-xs text-muted" data-i18n="siteAdminHead">حساب الأدمن</p>
+                    <div class="space-y-2">
+                        <input id="site-user" type="text" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" data-i18n-ph="siteUserPh" placeholder="admin" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                        <input id="site-pass" type="password" dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" data-i18n-ph="sitePassPh" placeholder="كلمة المرور" class="w-full bg-card border border-borderSubtle focus:border-brand focus:ring-2 focus:ring-brand/20 rounded-xl px-3.5 py-3 text-sm text-ink placeholder-muted outline-none">
+                    </div>
+                    <p class="text-[11px] text-muted leading-relaxed" data-i18n="siteAdminHint">باليوزر والباسورد دول هتدخل بيهم لوحة المالك. متنساهمش.</p>
+                </div>
+
+                <!-- ٥) النتيجة -->
+                <div id="site-step-5" class="hidden space-y-3">
+                    <p class="text-sm font-bold text-ink" data-i18n="siteDoneHead">الموقع جاهز</p>
+                    <div class="rounded-2xl bg-card border border-borderSubtle p-4 space-y-3">
+                        <div>
+                            <div class="text-[11px] text-muted mb-1" data-i18n="siteLinkLabel">الرابط</div>
+                            <div id="site-url" dir="ltr" class="text-sm font-bold text-brand break-all"></div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-muted mb-1" data-i18n="siteAdminLabel2">لوحة المالك</div>
+                            <div id="site-admin-url" dir="ltr" class="text-xs text-ink2 break-all"></div>
+                        </div>
+                    </div>
+                    <button type="button" id="site-open" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold text-sm" data-i18n="openSite">افتح الموقع</button>
+                    <button type="button" id="site-open-admin" class="btn-press w-full py-3 rounded-2xl bg-card border border-borderSubtle text-ink font-bold text-sm" data-i18n="openAdmin">لوحة المالك</button>
+                    <button type="button" id="site-again" class="btn-press w-full py-2.5 rounded-2xl text-ink2 text-sm" data-i18n="againSite">موقع تاني</button>
+                </div>
+            </div>
+
+            <div class="px-4 pb-4 pt-2 border-t border-borderSubtle bg-obsidian/90">
+                <div id="site-err" class="hidden text-xs text-brand font-semibold pb-2 leading-relaxed"></div>
+                <button type="button" id="site-next" class="btn-press w-full py-3 rounded-2xl bg-brand text-white font-bold text-sm" data-i18n="siteNext">التالي</button>
+            </div>
+        </section>
+
         <section id="screen-web" class="screen-view flex-col flex-1 h-full z-10 overflow-hidden">
             
             <!-- الشريط العلوي الثابت -->
