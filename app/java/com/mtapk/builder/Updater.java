@@ -50,7 +50,15 @@ final class Updater {
                     int current = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionCode;
                     int latest = 0;
                     String url = null;
-                    int fromPage = tagFromPage();
+                    // our own worker first: the phone already reaches it for everything else, and it
+                    // keeps the answer to hand when GitHub itself will not answer this address
+                    JSONObject known = fromWorker();
+                    if (known != null) {
+                        latest = known.optInt("version", 0);
+                        url = known.optString("url", "");
+                        if (url.length() == 0) url = null;
+                    }
+                    int fromPage = latest > 0 ? 0 : tagFromPage();
                     if (fromPage > 0) {
                         latest = fromPage;
                         url = DOWNLOAD + fromPage + "/mt-apk.apk";
@@ -76,6 +84,27 @@ final class Updater {
                 }
             }
         }).start();
+    }
+
+    /** {version, url} from the sites worker, or null when it cannot say. */
+    private static JSONObject fromWorker() {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(Server.SITES_BASE + "/version").openConnection();
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            c.setRequestProperty("User-Agent", "MT APK");
+            if (c.getResponseCode() != 200) return null;
+            InputStream in = c.getInputStream();
+            byte[] data = ApkPackager.readAll(in);
+            in.close();
+            JSONObject o = new JSONObject(new String(data, "UTF-8"));
+            return o.optInt("version", 0) > 0 ? o : null;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
     }
 
     /** The number in build-N, read from where GitHub's releases page sends the browser. */

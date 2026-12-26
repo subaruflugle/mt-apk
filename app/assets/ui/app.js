@@ -2441,10 +2441,12 @@ if ($('update-direct')) {
 // the check may have finished before this page was ready: ask once it is
 if (bridge && bridge.updateInfo) {
   try { var knownUpdate = bridge.updateInfo(); if (knownUpdate) onUpdate(knownUpdate); } catch (e) { /* no update */ }
-  // the check may still be in the air while this page loads: ask once more a few seconds later
-  setTimeout(function () {
-    try { var late = bridge.updateInfo(); if (late) onUpdate(late); } catch (e) { /* no update */ }
-  }, 5000);
+  // the check may still be in the air while this page loads: keep asking for a few seconds
+  [3000, 6000, 10000, 15000, 20000].forEach(function (ms) {
+    setTimeout(function () {
+      try { var late = bridge.updateInfo(); if (late) onUpdate(late); } catch (e) { /* no update */ }
+    }, ms);
+  });
 }
 
 $('ai-fab').addEventListener('click', aiOpen);
