@@ -51,6 +51,26 @@ async function version(env) {
 }
 
 /**
+ * A site's own pages live on its pages.dev subdomain, so everything it asks this worker for is
+ * cross-origin: without these headers the browser throws the answer away, and a preflight that
+ * this worker does not answer means the upload never leaves the phone at all.
+ */
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'access-control-allow-headers': 'content-type, authorization',
+  'access-control-max-age': '86400',
+};
+
+async function withCors(request, run) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const res = await run();
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(CORS)) out.headers.set(k, v);
+  return out;
+}
+
+/**
  * {version, code, size} for the site's own page to read from the browser.
  *
  * The page is a static file, so the number it shows has to come from somewhere live; this answers
@@ -125,7 +145,7 @@ export default {
       return sites(request, env, path, await siteLimit(env, me));
     }
     if (path === '/sites/mine' || path.startsWith('/sites/')) return sites(request, env, path);
-    if (path.startsWith('/s/')) return sites(request, env, path);
+    if (path.startsWith('/s/')) return withCors(request, () => sites(request, env, path));
     if (path === '/version') return version(env);
     // the download button on our own site: the newest APK, straight from us, never a stale copy
     if (path === '/apk') return apk(env);
