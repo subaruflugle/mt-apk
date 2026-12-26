@@ -22,6 +22,12 @@ if grep -qx "assets/template.apk" <<<"$M"; then echo "FAIL: the template is read
 if [ "$(unzip -p build/mt-apk.apk assets/template.apk.bin | head -c 2)" = "PK" ]; then
   echo "FAIL: the carried template is not encrypted"; exit 1
 fi
+# the interface is carried encrypted too
+check "$M" "assets/ui.zip.bin"
+if grep -qx "assets/ui/index.html" <<<"$M"; then echo "FAIL: the interface is readable in the app"; exit 1; fi
+if [ "$(unzip -p build/mt-apk.apk assets/ui.zip.bin | head -c 2)" = "PK" ]; then
+  echo "FAIL: the carried interface is not encrypted"; exit 1
+fi
 for a in web html build/mt-apk; do
   f=$T/$a.apk; [ $a = build/mt-apk ] && f=build/mt-apk.apk
   apksigner verify --min-sdk-version 24 $f

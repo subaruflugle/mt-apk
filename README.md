@@ -41,6 +41,11 @@
   `Guard` compares it with the certificate the installed copy actually carries, and closes before showing
   anything when they differ, so an edited and re-signed APK does not run. The encrypted page is
   authenticated too, so an edited payload does not open either.
+- MT APK's own interface (`app/assets/ui`) and the templates it builds from are carried encrypted too
+  (`assets/ui.zip.bin`, `assets/template*.apk.bin`, `build.sh` writes them with a key from the same
+  certificate). The interface is unzipped into memory and served to the WebView from
+  `https://ui.mtapk.local/` (`app/java/com/mtapk/builder/Ui.java`); a template is opened only when a
+  build needs one.
 - The same gate is on MT APK itself: `build.sh` writes the SHA-256 of the keystore it signs with into
   `Sign.SHA256`, and the app closes if its own certificate differs. A build with no certificate hash
   (no keytool) skips the check; anything that cannot be read lets the app run, so a strange device cannot

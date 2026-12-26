@@ -39,6 +39,8 @@ mkdir -p "$OUT/res" "$OUT/assets"
 cp -r app/res/. "$OUT/res/"
 printf '<resources><string name="app_name">%s</string></resources>\n' "$APP_NAME" > "$OUT/res/values/strings.xml"
 cp -r app/assets/. "$OUT/assets/"
+# the interface is carried encrypted too, so unpacking MT APK gives no readable page
+(cd "$OUT/assets" && zip -qr ui.zip ui && rm -rf ui)
 cp "$OUT/template/base.apk" "$OUT/assets/template.apk"
 # the template with ad SDKs comes from Gradle (CI: see ads/); without it the app has no ads option
 if [ -f ads-out/template-ads.apk ]; then cp ads-out/template-ads.apk "$OUT/assets/template-ads.apk"; else echo "note: no ads template, building without ads"; fi
@@ -53,6 +55,7 @@ CARRIED=""
 for t in template template-ads template-notify template-notify-ads; do
   [ -f "$OUT/assets/$t.apk" ] && CARRIED="$CARRIED $OUT/assets/$t.apk"
 done
+[ -f "$OUT/assets/ui.zip" ] && CARRIED="$CARRIED $OUT/assets/ui.zip"
 RESULT=$(java -cp "$OUT/tools" EncryptTemplates "$KEYSTORE" "$KEYSTORE_PASSWORD" "$OUT/assets" $CARRIED)
 CERT_HASH=$(echo "$RESULT" | head -1)
 echo "$RESULT" | tail -n +2

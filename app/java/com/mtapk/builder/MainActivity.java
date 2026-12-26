@@ -21,6 +21,8 @@ import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -99,11 +101,16 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                // The editor loads this local document in its sandboxed preview iframe.
+                // The interface is served from memory on its own host, the preview frame included.
                 // Block every other navigation so the bridge stays on our own UI page.
-                Uri uri = Uri.parse(url);
-                return !"file".equals(uri.getScheme())
-                        || !"/android_asset/ui/preview.html".equals(uri.getPath());
+                return !Ui.HOST.equals(Uri.parse(url).getHost());
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (!Ui.HOST.equals(uri.getHost())) return null;
+                return Ui.response(MainActivity.this, uri.getPath()); // decrypted, never a file on disk
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -130,7 +137,7 @@ public class MainActivity extends Activity {
             Server.versionName = info.versionName;
         } catch (Exception ignored) {
         }
-        web.loadUrl("file:///android_asset/ui/index.html");
+        web.loadUrl("https://" + Ui.HOST + "/index.html");
         Updater.check(this);
         reportInstall();
     }
