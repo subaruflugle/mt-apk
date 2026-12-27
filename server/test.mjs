@@ -17,8 +17,9 @@ const store = new Map();
 const sse = (text) => new Response(text.split('').map((c) =>
   'data: ' + JSON.stringify({ choices: [{ delta: { content: c } }] }) + '\n\n').join('') + 'data: [DONE]\n\n').body;
 let aiAnswer = '<!DOCTYPE html><html><body>ok</body></html>';
+let aiCalls = 0;
 const env = {
-  AI: { run: async () => sse(aiAnswer) },
+  AI: { run: async () => { aiCalls++; return sse(aiAnswer); } },
   DB: { prepare: (sql) => statement(sql) },
   APPS: {
     get: async (k, type) => { const v = store.get(k); return v === undefined ? null : type === 'json' ? JSON.parse(v) : v; },
@@ -162,6 +163,7 @@ assert.ok(mono);
 const ziad = (await api('POST', '/auth/login', null, { username: 'ziad', password: 'secret1' })).token;
 q = await aiQuota(ziad);
 assert.deepEqual([q.plan, q.limit, q.used, q.builds, q.updates], ['free', 1, 0, 0, 0]);
+assert.deepEqual([q.split, q.buildsLimit, q.updatesLimit, q.buildsLeft, q.updatesLeft], [false, 1, 1, 1, 0]);
 assert.ok(q.resets > Date.now());
 // the answer comes back as plain text: the model's chat metadata is stripped in the worker
 const gen = async (token, body) => {
@@ -178,19 +180,82 @@ assert.equal(out.status, 429);
 assert.ok(out.text.includes('حصتك'));
 assert.ok(JSON.parse(out.text).message.includes('حصتك'));
 assert.equal((await gen(ziad, { idea: 'عدّل اللعبة', mode: 'update', code: '<html></html>' })).status, 402);
-// a refusal gives the place back
+// a paid plan keeps two counters, each with the plan's daily number, and they run out apart
 await api('POST', '/admin/users/ziad', admin.token, { plan: 'week' });
 q = await aiQuota(ziad);
-assert.deepEqual([q.plan, q.limit, q.used], ['week', 2, 1]);
+// the paid plan counts by the day, so it starts its own row, apart from the free week it left behind
+assert.deepEqual([q.plan, q.limit, q.used], ['week', 5, 0]);
+assert.equal(q.split, true);
+assert.equal(q.week, 'd' + new Date().toISOString().slice(0, 10)); // the day starts at midnight UTC
+assert.deepEqual([q.buildsLimit, q.updatesLimit, q.buildsLeft, q.updatesLeft], [5, 5, 5, 5]);
+// a refusal gives the place back
 aiAnswer = 'رفض: أنا ببني تطبيقات وألعاب بس.';
 out = await gen(ziad, { idea: 'اكتب لي مقال' });
 assert.equal(out.status, 200);
 q = await aiQuota(ziad);
-assert.equal(q.used, 1); // refunded
+assert.equal(q.builds, 0); // refunded
 aiAnswer = '<!DOCTYPE html><html><body>v2</body></html>';
 out = await gen(ziad, { idea: 'زوّد عدّاد', mode: 'update', code: '<html>old</html>' });
 assert.equal(out.status, 200);
 q = await aiQuota(ziad);
-assert.deepEqual([q.used, q.builds, q.updates], [2, 1, 1]);
-assert.equal((await gen(ziad, { idea: 'زوّد تاني', mode: 'update', code: '<html>old</html>' })).status, 429);
+assert.deepEqual([q.used, q.builds, q.updates, q.buildsLeft, q.updatesLeft], [1, 0, 1, 5, 4]);
+
+// renaming a site costs an update, not a build
+await call('GET', '/sites/mine', { authorization: 'Bearer ' + ziad }); // makes the sites table
+db.prepare("INSERT INTO sites (slug, owner, name, style, admin_user, salt, hash, data, pages, subdomain, created, updated) VALUES ('mysite','ziad','قديم','store','admin','s','h','{}',NULL,NULL,0,0)").run();
+const rename = (name, token = ziad) => call('POST', '/sites/mysite/rename', { authorization: 'Bearer ' + token }, JSON.stringify({ name }));
+let renamed = await rename('اسم جديد');
+assert.equal(renamed.status, 200);
+q = await aiQuota(ziad);
+assert.deepEqual([q.builds, q.updates, q.buildsLeft, q.updatesLeft], [0, 2, 5, 3]);
+
+// spending every build leaves the updates alone, and the refusal names the counter
+for (let i = 0; i < 5; i++) assert.equal((await gen(ziad, { idea: 'لعبة ' + i })).status, 200);
+q = await aiQuota(ziad);
+assert.deepEqual([q.builds, q.updates, q.buildsLeft, q.updatesLeft], [5, 2, 0, 3]);
+let calls = aiCalls;
+out = await gen(ziad, { idea: 'لعبة زيادة' });
+assert.equal(out.status, 429);
+assert.equal(aiCalls, calls); // refused before the model was asked
+assert.ok(JSON.parse(out.text).message.includes('إنشاء التطبيقات'));
+assert.equal((await gen(ziad, { idea: 'تعديل لسه شغال', mode: 'update', code: '<html>old</html>' })).status, 200);
+renamed = await rename('اسم تاني');
+assert.equal(renamed.status, 200);
+q = await aiQuota(ziad);
+assert.deepEqual([q.builds, q.updates, q.buildsLeft, q.updatesLeft], [5, 4, 0, 1]);
+
+// and spending every update leaves the builds alone
+assert.equal((await gen(ziad, { idea: 'تعديل أخير', mode: 'update', code: '<html>old</html>' })).status, 200);
+q = await aiQuota(ziad);
+assert.deepEqual([q.builds, q.updates, q.buildsLeft, q.updatesLeft], [5, 5, 0, 0]);
+calls = aiCalls;
+out = await gen(ziad, { idea: 'تعديل زيادة', mode: 'update', code: '<html>old</html>' });
+assert.equal(out.status, 429);
+assert.equal(aiCalls, calls);
+assert.ok(JSON.parse(out.text).message.includes('تعديل التطبيقات'));
+renamed = await rename('اسم تالت');
+assert.equal(renamed.status, 429);
+assert.ok((await renamed.json()).message.includes('تعديل'));
+
+// each day is its own row, so both counters start again at midnight UTC
+const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+db.prepare('INSERT OR REPLACE INTO ai_uses (username, week, builds, updates) VALUES (?, ?, 5, 5)').run('ziad', 'd' + yesterday);
+q = await aiQuota(ziad);
+assert.deepEqual([q.builds, q.updates, q.buildsLeft, q.updatesLeft], [5, 5, 0, 0]); // today's row, untouched by yesterday's
+assert.equal((await gen(ziad, { idea: 'يوم جديد' })).status, 429);
+db.prepare('DELETE FROM ai_uses WHERE username = ? AND week = ?').run('ziad', q.week);
+q = await aiQuota(ziad);
+assert.deepEqual([q.builds, q.updates, q.buildsLeft, q.updatesLeft], [0, 0, 5, 5]); // a fresh day
+assert.equal((await gen(ziad, { idea: 'يوم جديد' })).status, 200);
+
+// the free plan is still one counter a week, and a rename spends it like a build
+const waleed = (await api('POST', '/admin/users', admin.token, { username: 'waleed', password: 'secret1' })).ok;
+assert.ok(waleed);
+const waleedToken = (await api('POST', '/auth/login', null, { username: 'waleed', password: 'secret1' })).token;
+db.prepare("INSERT INTO sites (slug, owner, name, style, admin_user, salt, hash, data, pages, subdomain, created, updated) VALUES ('mysite2','waleed','قديم','store','admin','s','h','{}',NULL,NULL,0,0)").run();
+const renamed2 = await call('POST', '/sites/mysite2/rename', { authorization: 'Bearer ' + waleedToken }, JSON.stringify({ name: 'جديد' }));
+assert.equal(renamed2.status, 200);
+q = await aiQuota(waleedToken);
+assert.deepEqual([q.plan, q.used, q.split], ['free', 1, false]);
+assert.equal((await gen(waleedToken, { idea: 'لعبة' })).status, 429);
 console.log('SERVER CHECKS PASSED');

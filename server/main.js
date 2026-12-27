@@ -120,6 +120,11 @@ export function aiWeek(now) {
   return { key, resets: monday + 7 * 86400000 };
 }
 
+/**
+ * The assistant's allowance. A paid plan keeps two counters, each with the plan's daily number and each
+ * starting again at midnight UTC: one for building a new app and one for updating an app. The free plan
+ * stays one counter a week, and only building spends it.
+ */
 async function aiQuota(env, me) {
   const m = await env.DB.prepare('SELECT plan, expires FROM members WHERE username = ?').bind(me.username).first();
   const active = !!(m && PLANS[m.plan] && m.expires > Date.now());
@@ -130,33 +135,45 @@ async function aiQuota(env, me) {
   const builds = row ? row.builds : 0;
   const updates = row ? row.updates : 0;
   const limit = me.admin ? null : active ? AI_DAILY[plan] : AI_LIMITS.free;
+  // a paid plan counts building and updating apart, so one running out never spends the other
+  const split = !me.admin && active;
+  const left = (used) => (limit === null ? null : Math.max(0, limit - used));
   return {
     plan, limit, builds, updates, used: builds + updates, resets: win.resets,
-    week: win.key, daily: win.daily, admin: !!me.admin,
+    week: win.key, daily: win.daily, admin: !!me.admin, split,
+    buildsLimit: limit, updatesLimit: limit,
+    buildsLeft: split ? left(builds) : left(builds + updates),
+    updatesLeft: split ? left(updates) : 0,
   };
 }
 
-/** Takes one place from this week's allowance, or says why not. */
+/** Takes one place from the counter `kind` belongs to, or says why not. */
 async function aiClaim(env, me, kind) {
   const quota = await aiQuota(env, me);
   if (quota.admin) return { ok: true, quota };
   if (kind === 'update' && quota.plan === 'free') return { ok: false, error: 'ai_update_sub', quota };
-  if (quota.used >= quota.limit) return { ok: false, error: 'ai_quota', quota };
   const column = kind === 'update' ? 'updates' : 'builds';
+  if (quota.split ? quota[column] >= quota.limit : quota.used >= quota.limit) {
+    return { ok: false, error: 'ai_quota', kind, quota };
+  }
   await env.DB.prepare('INSERT OR IGNORE INTO ai_uses (username, week, builds, updates) VALUES (?1, ?2, 0, 0)')
     .bind(me.username, quota.week).run();
+  // one statement, so two requests at once cannot both take the last place
+  const counted = quota.split ? `${column} < ?3` : 'builds + updates < ?3';
   const took = await env.DB.prepare(
-    `UPDATE ai_uses SET ${column} = ${column} + 1 WHERE username = ?1 AND week = ?2 AND builds + updates < ?3`)
+    `UPDATE ai_uses SET ${column} = ${column} + 1 WHERE username = ?1 AND week = ?2 AND ${counted}`)
     .bind(me.username, quota.week, quota.limit).run();
-  if (took.meta.changes !== 1) return { ok: false, error: 'ai_quota', quota: await aiQuota(env, me) };
+  if (took.meta.changes !== 1) return { ok: false, error: 'ai_quota', kind, quota: await aiQuota(env, me) };
   return { ok: true, quota: await aiQuota(env, me) };
 }
 
 async function aiGiveBack(env, me, kind) {
   const column = kind === 'update' ? 'updates' : 'builds';
+  // the same row the claim took from: a day for a paid plan, a week for the free one
+  const quota = await aiQuota(env, me);
   await env.DB.prepare(
     `UPDATE ai_uses SET ${column} = MAX(0, ${column} - 1) WHERE username = ?1 AND week = ?2`)
-    .bind(me.username, aiWeek(Date.now()).key).run();
+    .bind(me.username, quota.week).run();
 }
 
 const AI_RULES = `أنت داخل تطبيق MT APK، ومهمتك الوحيدة بناء وتعديل تطبيقات وألعاب ويب.
@@ -324,10 +341,16 @@ async function aiGenerate(request, env, me) {
   const claim = await aiClaim(env, me, mode);
   if (!claim.ok) {
     const q = claim.quota;
+    const update = (claim.kind || mode) === 'update';
+    // the refusal names the counter that ran out, so the one still full is not mistaken for it
     const message = claim.error === 'ai_update_sub'
       ? 'تعديل التطبيقات للمشتركين بس. اشترك من صفحة الاشتراكات عشان تعدّل تطبيقاتك.'
       : q.daily
-        ? `خلصت حصتك من المساعد النهاردة (${q.used} من ${q.limit}). الحصة بتتجدد بكرة.`
+        ? q.split
+          ? update
+            ? `خلصت حصتك من تعديل التطبيقات النهاردة (${q.updates} من ${q.updatesLimit}). الإنشاء لسه ${q.buildsLeft} من ${q.buildsLimit}، وحصة التعديل بتتجدد بكرة.`
+            : `خلصت حصتك من إنشاء التطبيقات النهاردة (${q.builds} من ${q.buildsLimit}). التعديل لسه ${q.updatesLeft} من ${q.updatesLimit}، وحصة الإنشاء بتتجدد بكرة.`
+          : `خلصت حصتك من المساعد النهاردة (${q.used} من ${q.limit}). الحصة بتتجدد بكرة.`
         : `خلصت حصتك من المساعد هذا الأسبوع (${q.used} من ${q.limit}). الحصة بتتجدد ${new Date(q.resets).toISOString().slice(0, 10)}.`;
     return json({ error: claim.error, message, quota: q }, claim.error === 'ai_quota' ? 429 : 402);
   }

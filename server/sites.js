@@ -753,8 +753,9 @@ async function createSite(request, env, me, limit) {
 }
 
 /**
- * One assistant use, taken from the same counters the app server keeps: a day for a paid plan, a
- * week for the free one. Renaming a site costs one, like building or updating an app.
+ * One update, taken from the update counter the app server keeps: a day for a paid plan, a week for the
+ * free one. Renaming a site costs one, like updating an app; building an app is a separate counter, so a
+ * day that has spent every update still has its builds.
  */
 async function claimAssistant(env, me) {
   if (me.is_admin) return { ok: true };
@@ -764,14 +765,15 @@ async function claimAssistant(env, me) {
   const limit = active ? AI_DAILY[m.plan] : AI_LIMITS.free;
   await env.DB.prepare('INSERT OR IGNORE INTO ai_uses (username, week, builds, updates) VALUES (?1, ?2, 0, 0)')
     .bind(me.username, win.key).run();
+  const counted = active ? 'updates < ?3' : 'builds + updates < ?3';
   const took = await env.DB.prepare(
-    'UPDATE ai_uses SET updates = updates + 1 WHERE username = ?1 AND week = ?2 AND builds + updates < ?3')
+    `UPDATE ai_uses SET updates = updates + 1 WHERE username = ?1 AND week = ?2 AND ${counted}`)
     .bind(me.username, win.key, limit).run();
   if (took.meta.changes !== 1) {
     return {
       ok: false,
       message: active
-        ? `خلصت حصتك من المساعد النهاردة (${limit} من ${limit}). الحصة بتتجدد بكرة.`
+        ? `خلصت حصتك من تعديل التطبيقات النهاردة (${limit} من ${limit}). حصة الإنشاء متاحة لوحدها، وحصة التعديل بتتجدد بكرة.`
         : `خلصت حصتك من المساعد هذا الأسبوع (${limit} من ${limit}).`,
     };
   }
