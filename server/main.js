@@ -3,8 +3,8 @@
 import base from './index.js';
 import { sites, siteLimit } from './sites.js';
 
-import { PLANS, FREE_LIMIT, SITE_LIMITS, AI_LIMITS } from './limits.js';
-export { PLANS, SITE_LIMITS, AI_LIMITS };
+import { PLANS, FREE_LIMIT, SITE_LIMITS, AI_LIMITS, AI_DAILY } from './limits.js';
+export { PLANS, SITE_LIMITS, AI_LIMITS, AI_DAILY };
 // The app on the phone must be at least this version code; an older one is refused on every call
 // until it updates. It is the version code of the release published with this server code.
 export const MIN_VERSION_CODE = 18;
@@ -120,17 +120,35 @@ export function aiWeek(now) {
   return { key, resets: monday + 7 * 86400000 };
 }
 
+/**
+ * The window a user's assistant allowance lives in: one day for a paid plan, one week for the free
+ * one. The key carries its own letter so a day and a week can never share a counter.
+ */
+export function aiWindow(now, daily) {
+  const d = new Date(now);
+  if (daily) {
+    const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    return { key: 'd' + new Date(start).toISOString().slice(0, 10), resets: start + 86400000, daily: true };
+  }
+  const sinceMonday = (d.getUTCDay() + 6) % 7;
+  const monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - sinceMonday);
+  return { key: 'w' + new Date(monday).toISOString().slice(0, 10), resets: monday + 7 * 86400000, daily: false };
+}
+
 async function aiQuota(env, me) {
   const m = await env.DB.prepare('SELECT plan, expires FROM members WHERE username = ?').bind(me.username).first();
   const active = !!(m && PLANS[m.plan] && m.expires > Date.now());
   const plan = active ? m.plan : 'free';
-  const week = aiWeek(Date.now());
+  const win = aiWindow(Date.now(), active);
   const row = await env.DB.prepare('SELECT builds, updates FROM ai_uses WHERE username = ? AND week = ?')
-    .bind(me.username, week.key).first();
+    .bind(me.username, win.key).first();
   const builds = row ? row.builds : 0;
   const updates = row ? row.updates : 0;
-  const limit = me.admin ? null : AI_LIMITS[plan];
-  return { plan, limit, builds, updates, used: builds + updates, resets: week.resets, week: week.key, admin: !!me.admin };
+  const limit = me.admin ? null : active ? AI_DAILY[plan] : AI_LIMITS.free;
+  return {
+    plan, limit, builds, updates, used: builds + updates, resets: win.resets,
+    week: win.key, daily: win.daily, admin: !!me.admin,
+  };
 }
 
 /** Takes one place from this week's allowance, or says why not. */
@@ -323,7 +341,9 @@ async function aiGenerate(request, env, me) {
     const q = claim.quota;
     const message = claim.error === 'ai_update_sub'
       ? 'تعديل التطبيقات للمشتركين بس. اشترك من صفحة الاشتراكات عشان تعدّل تطبيقاتك.'
-      : `خلصت حصتك من المساعد هذا الأسبوع (${q.used} من ${q.limit}). الحصة بتتجدد ${new Date(q.resets).toISOString().slice(0, 10)}.`;
+      : q.daily
+        ? `خلصت حصتك من المساعد النهاردة (${q.used} من ${q.limit}). الحصة بتتجدد بكرة.`
+        : `خلصت حصتك من المساعد هذا الأسبوع (${q.used} من ${q.limit}). الحصة بتتجدد ${new Date(q.resets).toISOString().slice(0, 10)}.`;
     return json({ error: claim.error, message, quota: q }, claim.error === 'ai_quota' ? 429 : 402);
   }
 

@@ -70,6 +70,7 @@ var T = {
     search: 'بحث بالاسم أو الهاتف أو الجهاز', devices: 'أجهزة بدون حساب', lastSeen: 'آخر ظهور', notRegistered: 'لم يسجل حساب', noDevices: 'لا توجد أجهزة بدون حساب',
     guide: 'دليل الاستخدام', guideSkip: 'تخطي', guideNext: 'التالي', guideDone: 'تم',
     assistant: 'المساعد', aiQuota: 'المتبقي لك هذا الأسبوع: {left} من {limit} (بناء {builds} · تعديل {updates}) · بيتجدد {date}',
+    aiQuotaDay: 'المتبقي لك النهاردة: {left} من {limit} (بناء {builds} · تعديل {updates}) · بيتجدد بكرة',
     aiPrivacy: 'الروبوت بيرقص لما يلاقي موسيقى شغالة على الجهاز — مش بيسمع ولا بيسجل حاجة.',
     aiBuild: 'ابنِ التطبيق', aiIdeaPh: 'اكتب فكرتك: تطبيق، لعبة، أو موقع، وإيه اللي عايزه فيها.',
     aiUpdateIdea: 'اكتب إيه اللي عايز تغيّره في المشروع ده.',
@@ -191,6 +192,7 @@ var T = {
     search: 'Search by name, phone or device', devices: 'Devices without an account', lastSeen: 'Last seen', notRegistered: 'No account yet', noDevices: 'No devices without an account',
     guide: 'How to use the app', guideSkip: 'Skip', guideNext: 'Next', guideDone: 'Done',
     assistant: 'Assistant', aiQuota: 'Left this week: {left} of {limit} (builds {builds} · updates {updates}) · resets {date}',
+    aiQuotaDay: 'Left today: {left} of {limit} (builds {builds} · updates {updates}) · resets tomorrow',
     aiPrivacy: 'The robot only dances when music is playing on the device — it never listens or records.',
     aiBuild: 'Build the app', aiIdeaPh: 'Describe your idea: an app, a game or a website, and what it should do.',
     aiUpdateIdea: 'Describe what you want changed in this project.',
@@ -1476,7 +1478,7 @@ function aiQuota() {
     if (data.admin || data.limit === null) { $('ai-quota').textContent = t('aiAdmin'); return; }
     var left = Math.max(0, data.limit - data.used);
     var when = new Date(data.resets).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB');
-    $('ai-quota').textContent = t('aiQuota').replace('{left}', left).replace('{limit}', data.limit)
+    $('ai-quota').textContent = t(data.daily ? 'aiQuotaDay' : 'aiQuota').replace('{left}', left).replace('{limit}', data.limit)
       .replace('{builds}', data.builds).replace('{updates}', data.updates).replace('{date}', when);
   });
 }
