@@ -3,7 +3,7 @@
 import base from './index.js';
 import { sites, siteLimit } from './sites.js';
 
-import { PLANS, FREE_LIMIT, SITE_LIMITS, AI_LIMITS, AI_DAILY } from './limits.js';
+import { PLANS, FREE_LIMIT, SITE_LIMITS, AI_LIMITS, AI_DAILY, aiWindow } from './limits.js';
 export { PLANS, SITE_LIMITS, AI_LIMITS, AI_DAILY };
 // The app on the phone must be at least this version code; an older one is refused on every call
 // until it updates. It is the version code of the release published with this server code.
@@ -118,21 +118,6 @@ export function aiWeek(now) {
   const monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - sinceMonday);
   const key = new Date(monday).toISOString().slice(0, 10);
   return { key, resets: monday + 7 * 86400000 };
-}
-
-/**
- * The window a user's assistant allowance lives in: one day for a paid plan, one week for the free
- * one. The key carries its own letter so a day and a week can never share a counter.
- */
-export function aiWindow(now, daily) {
-  const d = new Date(now);
-  if (daily) {
-    const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-    return { key: 'd' + new Date(start).toISOString().slice(0, 10), resets: start + 86400000, daily: true };
-  }
-  const sinceMonday = (d.getUTCDay() + 6) % 7;
-  const monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - sinceMonday);
-  return { key: 'w' + new Date(monday).toISOString().slice(0, 10), resets: monday + 7 * 86400000, daily: false };
 }
 
 async function aiQuota(env, me) {

@@ -17,8 +17,8 @@ var T = {
     plans: 'الاشتراكات', freePlan: 'مجاني', plan_week: 'اشتراك أسبوعي', plan_month: 'اشتراك شهري', plan_year: 'اشتراك سنوي',
     short_week: 'أسبوعي', short_month: 'شهري', short_year: 'سنوي', cancelSub: 'إلغاء الاشتراك', current: 'اشتراكك الحالي',
     buildsUsed: 'التطبيقات المنشأة', expiresOn: 'ينتهي في', subOnly: 'هذه الميزة للمشتركين فقط',
-    feat_builds: 'إنشاء {n} تطبيق', feat_update: 'تحديث تطبيقات HTML والمشاريع والتحديث التلقائي', feat_badge: 'شارة مميزة بجانب اسمك',
-    freeFeat: 'المجاني: إنشاء 5 تطبيقات، بدون تحديثات',
+    feat_builds: 'إنشاء {n} تطبيق', feat_ai_day: 'المساعد: {n} في اليوم', feat_sites: '{n} مواقع', feat_update: 'تحديث تطبيقات HTML والمشاريع والتحديث التلقائي', feat_badge: 'شارة مميزة بجانب اسمك',
+    freeFeat: 'المجاني: 5 تطبيقات، موقعين، واستخدام واحد للمساعد في الأسبوع، بدون تحديثات',
     plansNote: 'اضغط على الباقة لمحادثة الأدمن على واتساب، وابعت له اسم المستخدم بعد الدفع ليفعّل اشتراكك. عند انتهاء الاشتراك تُلغى المزايا.',
     waMessage: 'مرحباً، أريد الاشتراك في الباقة ({plan}) بسعر {price}.\nاسم المستخدم: {user}',
     phone: 'رقم الهاتف', phoneLabel: 'الهاتف', bad_phone: 'اكتب رقم هاتف صحيح', device_used: 'هذا الجهاز عليه حساب بالفعل',
@@ -105,6 +105,8 @@ var T = {
     openSite: 'افتح الموقع', openAdmin: 'لوحة المالك', againSite: 'موقع تاني',
     siteUserFixed: 'اسم المستخدم ثابت', mySites: 'مواقعي', noSites: 'مفيش مواقع لسه.',
     siteOpen: 'افتح', siteEdit: 'تعديل', siteDel: 'مسح', siteConfirmDel: 'متأكد؟',
+    siteRename: 'تغيير الاسم', siteRenameWarn: 'تغيير الاسم بياخد استخدام من حصة المساعد. اللينك مش هيتغير.',
+    siteRenameSave: 'حفظ', siteRenameCancel: 'إلغاء', siteRenameDone: 'الاسم اتغيّر، واللينك زي ما هو.', siteRenameFail: 'الاسم ماتغيّرش، جرّب تاني.',
     siteDeleted: 'الموقع اتمسح خلاص.', siteDelFail: 'المسح فشل، جرّب تاني.', siteLoadFail: 'مش قادر أجيب المواقع دلوقتي.', noProjects: 'لا توجد مشاريع بعد. أي تطبيق تصنعه يظهر هنا.',
     sync_later: 'سيُحفظ في حسابك عند توفر الإنترنت',
     updateTitle: 'تحديث المشروع', edit: 'تحديث', del: 'حذف', confirmDel: 'اضغط مرة أخرى للحذف',
@@ -140,8 +142,8 @@ var T = {
     plans: 'Subscriptions', freePlan: 'Free', plan_week: 'Weekly plan', plan_month: 'Monthly plan', plan_year: 'Yearly plan',
     short_week: 'Weekly', short_month: 'Monthly', short_year: 'Yearly', cancelSub: 'Cancel plan', current: 'Your plan',
     buildsUsed: 'Apps created', expiresOn: 'Ends on', subOnly: 'This feature is for subscribers only',
-    feat_builds: 'Create {n} apps', feat_update: 'Update HTML apps and projects, plus automatic updates', feat_badge: 'A badge next to your name',
-    freeFeat: 'Free: create 5 apps, no updates',
+    feat_builds: 'Create {n} apps', feat_ai_day: 'Assistant: {n} a day', feat_sites: '{n} websites', feat_update: 'Update HTML apps and projects, plus automatic updates', feat_badge: 'A badge next to your name',
+    freeFeat: 'Free: 5 apps, 2 websites, one assistant use a week, no updates',
     plansNote: 'Tap a plan to chat with the admin on WhatsApp and send your username after paying. The plan is activated for you, and its features end when it expires.',
     waMessage: 'Hello, I want to subscribe to the {plan} for {price}.\nUsername: {user}',
     phone: 'Phone number', phoneLabel: 'Phone', bad_phone: 'Enter a valid phone number', device_used: 'This device already has an account',
@@ -227,6 +229,8 @@ var T = {
     openSite: 'Open the site', openAdmin: 'Admin page', againSite: 'Another site',
     siteUserFixed: 'the username is fixed', mySites: 'My websites', noSites: 'No websites yet.',
     siteOpen: 'Open', siteEdit: 'Edit', siteDel: 'Delete', siteConfirmDel: 'Sure?',
+    siteRename: 'Change the name', siteRenameWarn: 'Changing the name uses one assistant use. The link stays the same.',
+    siteRenameSave: 'Save', siteRenameCancel: 'Cancel', siteRenameDone: 'Name changed; the link is the same.', siteRenameFail: 'The name was not changed, try again.',
     siteDeleted: 'The site is gone.', siteDelFail: 'Delete failed, try again.', siteLoadFail: 'Cannot load the websites now.', noProjects: 'No projects yet. Every app you build shows up here.',
     sync_later: 'Will be saved to your account when online',
     updateTitle: 'Update project', edit: 'Update', del: 'Delete', confirmDel: 'Tap again to delete',
@@ -508,9 +512,9 @@ $('password-form').addEventListener('submit', function (e) {
 
 // ---------- subscriptions ----------
 var PLANS = [
-  { id: 'week', price: '$3', limit: 10 },
-  { id: 'month', price: '$11.99', limit: 15 },
-  { id: 'year', price: '$39.99', limit: 300 }
+  { id: 'week', price: '$3', limit: 10, ai: 5, sites: 4 },
+  { id: 'month', price: '$11.99', limit: 15, ai: 10, sites: 8 },
+  { id: 'year', price: '$39.99', limit: 300, ai: 15, sites: 14 }
 ];
 var GEMS = { week: ['#FFFFFF', '#94A3B8'], month: ['#3B82F6', '#1D4ED8'], year: ['#FACC15', '#CA8A04'] };
 
@@ -552,7 +556,8 @@ function renderBilling() {
     top.appendChild(element('span', 'flex-1 text-base font-bold text-ink', t('plan_' + p.id) + (plan === p.id ? ' ✓' : '')));
     top.appendChild(element('span', 'text-base font-bold text-brand', p.price));
     card.appendChild(top);
-    [t('feat_builds').replace('{n}', p.limit), t('feat_update'), t('feat_badge')].forEach(function (line) {
+    [t('feat_builds').replace('{n}', p.limit), t('feat_ai_day').replace('{n}', p.ai),
+      t('feat_sites').replace('{n}', p.sites), t('feat_update'), t('feat_badge')].forEach(function (line) {
       card.appendChild(element('p', 'text-xs text-muted', '• ' + line));
     });
     card.addEventListener('click', function () { subscribe(p); });
@@ -988,7 +993,35 @@ function showSites() {
           showSites();
         });
       });
-      row.appendChild(open); row.appendChild(edit); row.appendChild(del);
+      var rename = element('button', 'btn-press px-3 py-2 rounded-xl bg-card border border-borderSubtle text-ink2 text-xs font-bold', t('siteRename'));
+      rename.type = 'button';
+      rename.addEventListener('click', function () {
+        if (card.querySelector('.site-rename')) return;
+        var form = element('div', 'site-rename space-y-2');
+        var note = element('p', 'text-[11px] text-brand leading-relaxed', t('siteRenameWarn'));
+        var input = element('input', 'w-full bg-card border border-borderSubtle rounded-xl px-3 py-2 text-sm text-ink outline-none');
+        input.setAttribute('dir', 'auto');
+        input.setAttribute('maxlength', '60');
+        input.value = site.name;
+        var acts = element('div', 'flex gap-2');
+        var save = element('button', 'btn-press flex-1 py-2 rounded-xl bg-brand text-white text-xs font-bold', t('siteRenameSave'));
+        var cancel = element('button', 'btn-press px-3 py-2 rounded-xl bg-card border border-borderSubtle text-muted text-xs font-bold', t('siteRenameCancel'));
+        save.type = cancel.type = 'button';
+        save.addEventListener('click', function () {
+          var name = input.value.trim();
+          if (name.length < 2) { showToast(t('siteNameBad')); return; }
+          save.disabled = true;
+          api('POST', '/sites/' + site.slug + '/rename', { name: name }, function (e2, d2) {
+            showToast(e2 ? (d2 && d2.message ? d2.message : t('siteRenameFail')) : t('siteRenameDone'));
+            showSites();
+          });
+        });
+        cancel.addEventListener('click', function () { form.remove(); });
+        acts.appendChild(save); acts.appendChild(cancel);
+        form.appendChild(note); form.appendChild(input); form.appendChild(acts);
+        card.appendChild(form);
+      });
+      row.appendChild(open); row.appendChild(edit); row.appendChild(rename); row.appendChild(del);
       card.appendChild(row);
       box.appendChild(card);
     });

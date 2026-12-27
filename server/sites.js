@@ -10,7 +10,7 @@
 //   POST /s/<slug>/api/upload  { name, type, data } -> { url } (owner token)
 //   GET  /s/<slug>/f/<key>     an uploaded file
 import { currentUser, hashPassword } from './accounts.js';
-import { PLANS, SITE_LIMITS } from './limits.js';
+import { PLANS, SITE_LIMITS, AI_LIMITS, AI_DAILY, aiWindow } from './limits.js';
 
 const STYLES = ['app', 'store', 'posts', 'files'];
 const MAX_SITES = 10;          // per MT APK account
@@ -752,6 +752,56 @@ async function createSite(request, env, me, limit) {
   return json({ slug, url, admin: `${here}/s/${slug}/admin`, style, name, subdomain: !!(project && published && published.ok) });
 }
 
+/**
+ * One assistant use, taken from the same counters the app server keeps: a day for a paid plan, a
+ * week for the free one. Renaming a site costs one, like building or updating an app.
+ */
+async function claimAssistant(env, me) {
+  if (me.is_admin) return { ok: true };
+  const m = await env.DB.prepare('SELECT plan, expires FROM members WHERE username = ?').bind(me.username).first();
+  const active = !!(m && PLANS[m.plan] && m.expires > Date.now());
+  const win = aiWindow(Date.now(), active);
+  const limit = active ? AI_DAILY[m.plan] : AI_LIMITS.free;
+  await env.DB.prepare('INSERT OR IGNORE INTO ai_uses (username, week, builds, updates) VALUES (?1, ?2, 0, 0)')
+    .bind(me.username, win.key).run();
+  const took = await env.DB.prepare(
+    'UPDATE ai_uses SET updates = updates + 1 WHERE username = ?1 AND week = ?2 AND builds + updates < ?3')
+    .bind(me.username, win.key, limit).run();
+  if (took.meta.changes !== 1) {
+    return {
+      ok: false,
+      message: active
+        ? `خلصت حصتك من المساعد النهاردة (${limit} من ${limit}). الحصة بتتجدد بكرة.`
+        : `خلصت حصتك من المساعد هذا الأسبوع (${limit} من ${limit}).`,
+    };
+  }
+  return { ok: true };
+}
+
+/** The name on the site changes; the link it lives on never does. */
+async function renameSite(request, env, me, slug) {
+  const body = await request.json().catch(() => ({}));
+  const name = String(body.name || '').trim().slice(0, 60);
+  if (name.length < 2) return json({ error: 'bad_name', message: 'الاسم قصير' }, 400);
+  await schema(env);
+  const site = await env.DB.prepare('SELECT * FROM sites WHERE slug = ?').bind(slug).first();
+  if (!site) return json({ error: 'not_found' }, 404);
+  if (site.owner !== me.username && !me.is_admin) return json({ error: 'forbidden' }, 403);
+  const here = new URL(request.url).origin;
+  const url = site.subdomain ? `https://${site.subdomain}` : `${here}/s/${slug}/`;
+  if (site.name === name) return json({ ok: true, name, slug, url, unchanged: true });
+  const claim = await claimAssistant(env, me);
+  if (!claim.ok) return json({ error: 'ai_quota', message: claim.message }, 429);
+  const data = JSON.parse(site.data || '{}');
+  data.name = name;
+  await env.DB.prepare('UPDATE sites SET name = ?, data = ?, updated = ? WHERE slug = ?')
+    .bind(name, JSON.stringify(data), Date.now(), slug).run();
+  if (site.pages && pagesReady(env)) {
+    await pagesDeploy(env, site.pages, siteFiles({ ...site, data, name }, here));
+  }
+  return json({ ok: true, name, slug, url });
+}
+
 /** Takes the site off Cloudflare and out of the account: the subdomain stops answering. */
 async function deleteSite(env, me, slug) {
   if (!/^[a-z0-9-]{2,40}$/.test(slug)) return json({ error: 'bad_slug' }, 400);
@@ -798,6 +848,13 @@ export async function sites(request, env, path, limit) {
         admin: `${here}/s/${r.slug}/admin`,
       })),
     });
+  }
+  const rename = path.match(/^\/sites\/([a-z0-9-]{2,40})\/rename$/);
+  if (rename) {
+    if (method !== 'POST') return json({ error: 'method' }, 405);
+    const me = await currentUser(request, env);
+    if (!me) return json({ error: 'login' }, 401);
+    return renameSite(request, env, me, rename[1]);
   }
   if (path.startsWith('/sites/')) {
     if (method !== 'DELETE') return json({ error: 'method' }, 405);
