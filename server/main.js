@@ -8,7 +8,7 @@ export { PLANS, SITE_LIMITS, AI_LIMITS, AI_DAILY };
 // The app on the phone must be at least this version code; an older one is refused on every call
 // until it updates. It is the version code of the release published with this server code.
 export const MIN_VERSION_CODE = 18;
-const DOWNLOAD = 'https://github.com/subaruflugle/mt-apk/releases/latest';
+const DOWNLOAD = 'https://mt-apk-sites.adhm60160.workers.dev/apk';
 const UPDATE_MESSAGE = 'هذا الإصدار من MT APK قديم. حدّث التطبيق عشان تكمل.';
 // The assistant that builds apps. GLM 4.7 Flash wrote the most complete single-file app in testing
 // (a full game, its own styles and script, no outside requests) and follows the chosen colour and

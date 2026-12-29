@@ -7,6 +7,18 @@ import { currentUser } from './accounts.js';
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
+const REPO = 'subaruflugle/mt-apk';
+
+/**
+ * GitHub with the read token: the repo is private, so every call carries the worker's own secret
+ * (GH_TOKEN, Contents: Read-only on this repo). The token never leaves the worker.
+ */
+function gh(env, url, init) {
+  const headers = Object.assign({ 'user-agent': 'mt-apk-sites' }, (init && init.headers) || {});
+  if (env.GH_TOKEN) headers.authorization = 'Bearer ' + env.GH_TOKEN;
+  return fetch(url, Object.assign({}, init || {}, { headers }));
+}
+
 /**
  * The newest MT APK release, for the app's own update check.
  *
@@ -14,33 +26,37 @@ const json = (data, status = 200) =>
  * empty and the app said nothing at all. This worker asks GitHub once every ten minutes and keeps
  * the answer in KV, so the phone only has to reach a host it already talks to.
  */
-async function version(env) {
-  const CACHE = 'release:latest';
+async function version(env, origin) {
+  const CACHE = 'release:v2';
   const fresh = async (v) => v && v.version && Date.now() - (v.at || 0) < 5 * 60 * 1000;
   let kept = null;
   try { kept = await env.APPS.get(CACHE, 'json'); } catch (e) { kept = null; }
   if (await fresh(kept)) return json(kept);
-  const page = 'https://github.com/subaruflugle/mt-apk/releases/latest';
+  const page = `https://github.com/${REPO}/releases/latest`;
   let found = null;
   try {
-    const r = await fetch(page, { redirect: 'manual', headers: { 'user-agent': 'mt-apk-sites' } });
+    const r = await gh(env, page, { redirect: 'manual' });
     const where = r.headers.get('location') || '';
     const m = where.match(/\/releases\/tag\/build-(\d+)/);
     if (m) {
       const n = Number(m[1]);
-      const url = `https://github.com/subaruflugle/mt-apk/releases/download/build-${n}/mt-apk.apk`;
+      const asset = `https://github.com/${REPO}/releases/download/build-${n}/mt-apk.apk`;
       let name = '';
       let size = 0;
       try {
-        const page = await fetch(`https://github.com/subaruflugle/mt-apk/releases/tag/build-${n}`, { headers: { 'user-agent': 'mt-apk-sites' } });
-        const title = (await page.text()).match(/MT APK\s+(\d+(?:\.\d+)+)/);
+        const tag = await gh(env, `https://github.com/${REPO}/releases/tag/build-${n}`);
+        const title = (await tag.text()).match(/MT APK\s+(\d+(?:\.\d+)+)/);
         if (title) name = title[1];
       } catch (e) { name = ''; }
       try {
-        const head = await fetch(url, { method: 'HEAD', redirect: 'follow', headers: { 'user-agent': 'mt-apk-sites' } });
-        size = Number(head.headers.get('content-length') || 0) || 0;
+        // one byte is enough to learn the size, and it works the same on a private release
+        const head = await gh(env, asset, { headers: { range: 'bytes=0-0' } });
+        const range = head.headers.get('content-range') || '';
+        const total = range.match(/\/(\d+)\s*$/);
+        size = total ? Number(total[1]) : Number(head.headers.get('content-length') || 0) || 0;
       } catch (e) { size = 0; }
-      found = { version: n, name, size, url, at: Date.now() };
+      // the phone downloads from us, never from GitHub: the repo is private and only we carry the key
+      found = { version: n, name, size, url: `${origin}/apk`, asset, at: Date.now() };
     }
   } catch (e) { found = null; }
   if (found) {
@@ -76,8 +92,8 @@ async function withCors(request, run) {
  * The page is a static file, so the number it shows has to come from somewhere live; this answers
  * with CORS open to our site and a five-minute cache, and says nothing about where the file lives.
  */
-async function latest(env) {
-  const v = await version(env);
+async function latest(env, origin) {
+  const v = await version(env, origin);
   let info = null;
   try { info = await v.json(); } catch (e) { info = null; }
   const body = JSON.stringify({
@@ -102,23 +118,29 @@ async function latest(env) {
  * A redirect would put the release host in the phone's address bar, so the bytes come back from
  * here instead, with an Android content type and the file's own name.
  */
-async function apk(env) {
-  const v = await version(env);
+async function apk(env, origin) {
+  const v = await version(env, origin);
   let info = null;
   try { info = await v.json(); } catch (e) { info = null; }
-  if (!info || !info.url) return json({ error: 'no_release' }, 502);
+  const target = info && (info.asset || info.url);
+  if (!target) return json({ error: 'no_release' }, 502);
   let up;
   try {
-    up = await fetch(info.url, { redirect: 'follow', headers: { 'user-agent': 'mt-apk-sites' } });
+    up = await gh(env, target, { redirect: 'manual' });
+    if (up.status >= 300 && up.status < 400) {
+      // GitHub hands over a short-lived signed address for the asset: that one needs no token
+      const where = up.headers.get('location');
+      up = where ? await fetch(where) : null;
+    }
   } catch (e) {
     return json({ error: 'release_unreachable' }, 502);
   }
-  if (!up.ok || !up.body) return json({ error: 'release_unreachable' }, 502);
+  if (!up || !up.ok || !up.body) return json({ error: 'release_unreachable' }, 502);
   const headers = {
     'content-type': 'application/vnd.android.package-archive',
     'content-disposition': 'attachment; filename="mt-apk.apk"',
     'cache-control': 'public, max-age=300',
-    'x-mtapk-version': String(info.version || ''),
+    'x-mtapk-version': String((info && info.version) || ''),
   };
   const length = up.headers.get('content-length');
   if (length) headers['content-length'] = length;
@@ -127,7 +149,9 @@ async function apk(env) {
 
 export default {
   async fetch(request, env) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const origin = url.origin;
     if (request.method === 'OPTIONS' && path === '/latest') {
       return new Response(null, {
         status: 204,
@@ -146,10 +170,10 @@ export default {
     }
     if (path === '/sites/mine' || path.startsWith('/sites/')) return sites(request, env, path);
     if (path.startsWith('/s/')) return withCors(request, () => sites(request, env, path));
-    if (path === '/version') return version(env);
+    if (path === '/version') return version(env, origin);
     // the download button on our own site: the newest APK, straight from us, never a stale copy
-    if (path === '/apk') return apk(env);
-    if (path === '/latest') return latest(env);
+    if (path === '/apk') return apk(env, origin);
+    if (path === '/latest') return latest(env, origin);
     if (path === '/') return json({ ok: true, what: 'mt-apk-sites' });
     return json({ error: 'not_found' }, 404);
   },
