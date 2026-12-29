@@ -6,7 +6,6 @@ import android.widget.Toast;
 
 import com.mtapk.core.ApkPackager;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
@@ -15,18 +14,14 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * On start: if GitHub has a newer release (tag build-N), the app offers it. Nothing is installed
- * unless the user picks «تحديث مباشر»; the other choice opens the site.
+ * On start: if the site has a newer release, the app offers it. Nothing is installed unless the
+ * user picks «تحديث مباشر»; the other choice opens the site.
  *
- * The tag is read from the releases page's redirect first, because GitHub's API answers only 60
- * requests an hour per address and a phone behind a carrier's shared address used to get nothing
- * back at all, silently. The API is still tried second, in case the redirect ever changes.
+ * Both the number and the download address come from the site itself, so the app never asks GitHub
+ * and does not care what the repo's visibility is. When the site cannot answer, nothing happens and
+ * the next start tries again.
  */
 final class Updater {
-    private static final String LATEST = "https://api.github.com/repos/subaruflugle/mt-apk/releases/latest";
-    private static final String LATEST_PAGE = "https://github.com/subaruflugle/mt-apk/releases/latest";
-    private static final String TAG = "https://github.com/subaruflugle/mt-apk/releases/tag/build-";
-    private static final String DOWNLOAD = "https://github.com/subaruflugle/mt-apk/releases/download/build-";
     /** A phone left open all day still hears about a release: one look every ten minutes at most. */
     private static final long EVERY = 10 * 60 * 1000L;
     private static volatile long looked;
@@ -48,37 +43,12 @@ final class Updater {
             public void run() {
                 try {
                     int current = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionCode;
-                    int latest = 0;
-                    String url = null;
-                    // our own worker first: the phone already reaches it for everything else, and it
-                    // keeps the answer to hand when GitHub itself will not answer this address
-                    JSONObject known = fromWorker();
-                    if (known != null) {
-                        latest = known.optInt("version", 0);
-                        url = known.optString("url", "");
-                        if (url.length() == 0) url = null;
-                    }
-                    // GitHub itself is asked only when our own worker cannot answer: the repo is
-                    // private now and a phone carries no key, so those answers come back empty
-                    if (latest <= 0 || url == null) {
-                        int fromPage = tagFromPage();
-                        if (fromPage > 0) {
-                            latest = fromPage;
-                            url = DOWNLOAD + fromPage + "/mt-apk.apk";
-                        } else {
-                            JSONObject release = new JSONObject(new String(get(LATEST), "UTF-8"));
-                            latest = Integer.parseInt(release.getString("tag_name").replace("build-", ""));
-                            JSONArray assets = release.getJSONArray("assets");
-                            for (int i = 0; i < assets.length(); i++) {
-                                String asset = assets.getJSONObject(i).getString("browser_download_url");
-                                if (asset.endsWith(".apk")) {
-                                    url = asset;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    if (latest <= current || url == null) return;
+                    // the site is the only source: it knows the newest release and hands out the file
+                    JSONObject known = fromSite();
+                    if (known == null) return;
+                    int latest = known.optInt("version", 0);
+                    String url = known.optString("url", "");
+                    if (latest <= current || url.length() == 0) return;
                     found = new JSONObject().put("version", latest).put("url", url).toString();
                     if (activity instanceof MainActivity) ((MainActivity) activity).offerUpdate(found);
                 } catch (Exception ignored) {
@@ -90,8 +60,8 @@ final class Updater {
         }).start();
     }
 
-    /** {version, url} from the sites worker, or null when it cannot say. */
-    private static JSONObject fromWorker() {
+    /** {version, url} from the site, or null when it cannot say. */
+    private static JSONObject fromSite() {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(Server.SITES_BASE + "/version").openConnection();
@@ -106,28 +76,6 @@ final class Updater {
             return o.optInt("version", 0) > 0 ? o : null;
         } catch (Exception e) {
             return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
-    }
-
-    /** The number in build-N, read from where GitHub's releases page sends the browser. */
-    private static int tagFromPage() {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(LATEST_PAGE).openConnection();
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(15000);
-            c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("User-Agent", "MT APK");
-            if (c.getResponseCode() / 100 != 3) return 0;
-            String where = c.getHeaderField("Location");
-            if (where == null) return 0;
-            int at = where.lastIndexOf("/releases/tag/build-");
-            if (at < 0) return 0;
-            return Integer.parseInt(where.substring(at + "/releases/tag/build-".length()).trim());
-        } catch (Exception e) {
-            return 0;
         } finally {
             if (c != null) c.disconnect();
         }
