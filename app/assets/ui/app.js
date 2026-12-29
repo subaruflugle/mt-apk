@@ -17,7 +17,7 @@ var T = {
     plans: 'الاشتراكات', freePlan: 'مجاني', plan_week: 'اشتراك أسبوعي', plan_month: 'اشتراك شهري', plan_year: 'اشتراك سنوي',
     short_week: 'أسبوعي', short_month: 'شهري', short_year: 'سنوي', cancelSub: 'إلغاء الاشتراك', current: 'اشتراكك الحالي',
     buildsUsed: 'التطبيقات المنشأة', expiresOn: 'ينتهي في', subOnly: 'هذه الميزة للمشتركين فقط',
-    feat_builds: 'إنشاء {n} تطبيق', feat_ai_day: 'المساعد: {n} في اليوم', feat_sites: '{n} مواقع', feat_update: 'تحديث تطبيقات HTML والمشاريع والتحديث التلقائي', feat_badge: 'شارة مميزة بجانب اسمك',
+    feat_builds: 'إنشاء {n} تطبيق في اليوم', feat_ai_day: 'المساعد: {n} في اليوم', feat_sites: '{n} مواقع', feat_update: 'تحديث تطبيقات HTML والمشاريع والتحديث التلقائي', feat_badge: 'شارة مميزة بجانب اسمك',
     freeFeat: 'المجاني: 5 تطبيقات، موقعين، واستخدام واحد للمساعد في الأسبوع، بدون تحديثات',
     plansNote: 'اضغط على الباقة لمحادثة الأدمن على واتساب، وابعت له اسم المستخدم بعد الدفع ليفعّل اشتراكك. عند انتهاء الاشتراك تُلغى المزايا.',
     waMessage: 'مرحباً، أريد الاشتراك في الباقة ({plan}) بسعر {price}.\nاسم المستخدم: {user}',
@@ -144,7 +144,7 @@ var T = {
     plans: 'Subscriptions', freePlan: 'Free', plan_week: 'Weekly plan', plan_month: 'Monthly plan', plan_year: 'Yearly plan',
     short_week: 'Weekly', short_month: 'Monthly', short_year: 'Yearly', cancelSub: 'Cancel plan', current: 'Your plan',
     buildsUsed: 'Apps created', expiresOn: 'Ends on', subOnly: 'This feature is for subscribers only',
-    feat_builds: 'Create {n} apps', feat_ai_day: 'Assistant: {n} a day', feat_sites: '{n} websites', feat_update: 'Update HTML apps and projects, plus automatic updates', feat_badge: 'A badge next to your name',
+    feat_builds: 'Create {n} apps a day', feat_ai_day: 'Assistant: {n} a day', feat_sites: '{n} websites', feat_update: 'Update HTML apps and projects, plus automatic updates', feat_badge: 'A badge next to your name',
     freeFeat: 'Free: 5 apps, 2 websites, one assistant use a week, no updates',
     plansNote: 'Tap a plan to chat with the admin on WhatsApp and send your username after paying. The plan is activated for you, and its features end when it expires.',
     waMessage: 'Hello, I want to subscribe to the {plan} for {price}.\nUsername: {user}',
@@ -518,7 +518,7 @@ $('password-form').addEventListener('submit', function (e) {
 var PLANS = [
   { id: 'week', price: '$3', limit: 10, ai: 5, sites: 4 },
   { id: 'month', price: '$11.99', limit: 15, ai: 10, sites: 8 },
-  { id: 'year', price: '$39.99', limit: 300, ai: 15, sites: 14 }
+  { id: 'year', price: '$39.99', limit: 30, ai: 30, sites: 14 }
 ];
 var GEMS = { week: ['#FFFFFF', '#94A3B8'], month: ['#3B82F6', '#1D4ED8'], year: ['#FACC15', '#CA8A04'] };
 

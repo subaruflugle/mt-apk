@@ -3,7 +3,7 @@
 export const PLANS = {
   week: { days: 7, limit: 10 },
   month: { days: 30, limit: 15 },
-  year: { days: 365, limit: 300 },
+  year: { days: 365, limit: 30 },
 };
 export const FREE_LIMIT = 5;
 // Websites each plan can keep, counted the same way as builds: free for the life of the account,
@@ -14,7 +14,7 @@ export const AI_LIMITS = { free: 1, week: 2, month: 4, year: 6 };
 // A paid plan's assistant allowance is per day and starts again every midnight (UTC). Each of the two
 // counters gets this number on its own: one for building a new app, one for updating an app (renaming a
 // site counts as an update), so a day that spends every build still has its updates.
-export const AI_DAILY = { week: 5, month: 10, year: 15 };
+export const AI_DAILY = { week: 5, month: 10, year: 30 };
 
 /** The window a user's assistant allowance lives in: a day for a paid plan, a week for the free one. */
 export function aiWindow(now, daily) {
