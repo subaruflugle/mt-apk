@@ -113,6 +113,13 @@ assert.deepEqual([s.plan, s.used, s.limit], ['week', 0, 10]);
 for (let i = 10; i < 20; i++) assert.equal((await use(i)).status, 200);
 assert.equal((await use(20)).error, 'quota');
 assert.equal((await put(1, key, apk, nour.token)).status, 200);
+// a paid plan's apps start again at midnight UTC: yesterday's builds are not counted today
+db.prepare("UPDATE builds SET created = ? WHERE username = 'nour' AND paid = 1").run(Date.now() - 86400000);
+s = await api('GET', '/billing/status', nour.token);
+assert.deepEqual([s.used, s.limit], [0, 10]);
+assert.equal((await use(30)).status, 200); // the place came back with the new day
+s = await api('GET', '/billing/status', nour.token);
+assert.deepEqual([s.used], [1]);
 const listed = (await api('GET', '/admin/users', admin.token)).users.find((u) => u.username === 'nour');
 assert.deepEqual([listed.plan, listed.phone], ['week', '+201111111111']);
 db.prepare("UPDATE members SET expires = 1 WHERE username = 'nour'").run(); // the subscription runs out

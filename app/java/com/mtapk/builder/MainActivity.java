@@ -776,7 +776,7 @@ public class MainActivity extends Activity {
                 Server.Response use = Server.send("POST", Server.BASE + "/billing/use", Account.token(this),
                         new JSONObject().put("id", Projects.random(16)).toString().getBytes("UTF-8"),
                         "content-type", "application/json");
-                if (use.status == 402) return "err_quota";
+                if (use.status == 402) return plan.getBoolean("active") ? "err_quota_day" : "err_quota";
                 if (use.status != 200) return "offline";
             } catch (java.io.IOException e) {
                 return "offline";

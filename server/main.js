@@ -48,13 +48,19 @@ export function normalizePhone(input) {
   return /^\+[1-9]\d{7,14}$/.test(p) ? p : null;
 }
 
+/** Midnight UTC of the day `now` falls in: the same boundary the assistant counts by. */
+export function dayStart(now) {
+  const d = new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+
 async function status(env, me) {
   const m = await env.DB.prepare('SELECT plan, started, expires FROM members WHERE username = ?').bind(me.username).first();
   const active = !!(m && PLANS[m.plan] && m.expires > Date.now());
-  // free creations count for the life of the account, paid ones since the last activation
+  // a paid plan's apps start again every midnight UTC; free ones count for the life of the account
   const row = active
     ? await env.DB.prepare('SELECT COUNT(*) AS n FROM builds WHERE username = ? AND paid = 1 AND created >= ?')
-        .bind(me.username, m.started).first()
+        .bind(me.username, dayStart(Date.now())).first()
     : await env.DB.prepare('SELECT COUNT(*) AS n FROM builds WHERE username = ? AND paid = 0').bind(me.username).first();
   const contact = await env.DB.prepare("SELECT v FROM settings WHERE k = 'whatsapp'").first();
   return {
@@ -440,14 +446,19 @@ export default {
         const s = await status(env, me);
         // one statement, so two requests at once cannot both take the last place
         const counted = s.active ? 'paid = 1 AND created >= ?4' : 'paid = 0 AND created >= ?4';
-        const since = s.active
-          ? (await env.DB.prepare('SELECT started FROM members WHERE username = ?').bind(me.username).first()).started
-          : 0;
+        const since = s.active ? dayStart(Date.now()) : 0;
         const result = await env.DB.prepare(
           `INSERT OR IGNORE INTO builds (username, id, created, paid) SELECT ?1, ?2, ?3, ?5 ` +
           `WHERE (SELECT COUNT(*) FROM builds WHERE username = ?1 AND ${counted}) < ?6`)
           .bind(me.username, id, Date.now(), since, s.active ? 1 : 0, s.limit ?? 1000000000).run();
-        return result.meta.changes === 1 ? json({ ok: true }) : json({ error: 'quota' }, 402);
+        if (result.meta.changes === 1) return json({ ok: true });
+        // a paid plan gets its apps back tomorrow; the free ones are spent for good
+        return json({
+          error: 'quota',
+          message: s.active
+            ? `خلصت حصتك من إنشاء التطبيقات النهاردة (${s.used} من ${s.limit}). الحصة بتتجدد بكرة.`
+            : `وصلت للحد الأقصى لإنشاء التطبيقات (${s.limit}). اشترك للمزيد.`,
+        }, 402);
       }
       return json({ error: 'not_found' }, 404);
     }
