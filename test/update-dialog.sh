@@ -1,29 +1,34 @@
 #!/usr/bin/env bash
 # Proves the app offers a newer release by itself: installs a build stamped older than the live
-# release, starts it, clears the first-run coach that covers the screen, and looks for the update
-# card. Run on an emulator.
+# release, starts it twice (cold start, then a warm one), and looks for the update card on screen.
 set -euxo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p screens
 adb install build/mt-apk.apk
+adb shell dumpsys package com.mtapk.builder | grep -E "versionCode|versionName" | head -3
+
+# first start: the app asks on start, and the page re-asks for its answer for 20 seconds
 adb shell am start -W -n com.mtapk.builder/.MainActivity
-sleep 10
+sleep 12
 adb exec-out screencap -p > screens/1-first-run.png
-# the first-run coach card sits on top of everything; its Skip button is at the card's top right
+# the first-run coach card covers the screen; its Skip button sits at the card's top right
 WM=$(adb shell wm size | tr -d '\r' | sed 's/.*: //')
 W=${WM%x*}; H=${WM#*x}
 echo "screen: ${W}x${H}"
 adb shell input tap $((W * 725 / 1000)) $((H * 250 / 1000)) || true
-sleep 4
+sleep 5
 adb exec-out screencap -p > screens/2-after-skip.png
-# the check runs on start and the page re-asks the app for its answer for the first 20 seconds
-sleep 20
-adb exec-out screencap -p > screens/3-update-dialog.png
+
+# second start: nothing to cover the page, and the check runs again in a fresh process
+adb shell am force-stop com.mtapk.builder
+sleep 2
+adb shell am start -W -n com.mtapk.builder/.MainActivity
+sleep 25
+adb exec-out screencap -p > screens/3-second-start.png
 adb shell uiautomator dump /sdcard/ui.xml || true
 adb pull /sdcard/ui.xml ui.xml || true
-echo "----- can the device reach the version endpoint -----"
-adb shell 'toybox wget -qO- https://mt-apk-sites.adhm60160.workers.dev/version' || true
-echo
+echo "----- app log -----"
+adb logcat -d -v brief | grep -iE "mtapk|chromium|AndroidRuntime|System.err" | tail -n 60 || true
 echo "----- what the device says is on screen -----"
 cat ui.xml 2>/dev/null || echo "(no ui dump)"
 echo "--------------------------------------------"

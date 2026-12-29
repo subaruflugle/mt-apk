@@ -3,6 +3,18 @@ name: Update dialog check
 # Separate from the release workflow on purpose: a flaky UI check must never block a release.
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit to build (blank = the default branch)
+        required: false
+      version_code:
+        description: Version code to stamp the test build with
+        required: false
+        default: "50"
+      version_name:
+        description: Version name to stamp the test build with
+        required: false
+        default: "1.1.20"
 permissions:
   contents: read
 jobs:
@@ -10,6 +22,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - name: Android tools
         run: |
           sudo apt-get update -qq
@@ -30,12 +44,10 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/key.p12"
           echo "KEYSTORE=$RUNNER_TEMP/key.p12" >> $GITHUB_ENV
           echo "KEYSTORE_PASSWORD=$SECRET_PASSWORD" >> $GITHUB_ENV
-      - name: Build a deliberately older copy
+      - name: Build the copy under test
         env:
-          # lower than the live release (60) so the app must see it as newer, and above the
-          # server's minimum (18) so nothing else fires
-          BUILD_VERSION_CODE: "50"
-          BUILD_VERSION_NAME: "1.1.20"
+          BUILD_VERSION_CODE: ${{ inputs.version_code }}
+          BUILD_VERSION_NAME: ${{ inputs.version_name }}
         run: |
           ./build.sh
           aapt2 dump badging build/mt-apk.apk | head -1
