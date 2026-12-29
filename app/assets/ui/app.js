@@ -113,9 +113,9 @@ var T = {
     sync_later: 'سيُحفظ في حسابك عند توفر الإنترنت',
     updateTitle: 'تحديث المشروع', edit: 'تحديث', del: 'حذف', confirmDel: 'اضغط مرة أخرى للحذف',
     newVersionTitle: 'هناك تحديث جديد',
-    newVersionBody: 'فيه نسخة أحدث من MT APK. تحدّث دلوقتي والتطبيق هيتحدّث في مكانه، أو افتح الموقع تحمّلها منه.',
+    newVersionBody: 'فيه نسخة أحدث من MT APK. افتح الموقع ونزّل أحدث إصدار منه.',
     newVersionDirect: 'تحديث مباشر',
-    newVersionSite: 'من الموقع',
+    newVersionSite: 'تحديث من الموقع',
     newVersionLater: 'بعدين',
     keepFile: 'الملف الحالي (اختر ملفاً لتغييره)', autoUpdate: 'تحديث تلقائي للمستخدمين',
     autoUpdateHint: 'يُرفع التطبيق للسيرفر، ومن معه نسخة قديمة يُطلب منه التحديث عند فتحها',
@@ -239,9 +239,9 @@ var T = {
     sync_later: 'Will be saved to your account when online',
     updateTitle: 'Update project', edit: 'Update', del: 'Delete', confirmDel: 'Tap again to delete',
     newVersionTitle: 'A new update is available',
-    newVersionBody: 'A newer version of MT APK is out. Update now and it installs in place, or open the site and download it from there.',
+    newVersionBody: 'A newer version of MT APK is out. Open the site and download the newest version from there.',
     newVersionDirect: 'Update now',
-    newVersionSite: 'From the site',
+    newVersionSite: 'Update from the site',
     newVersionLater: 'Later',
     keepFile: 'Current file (choose one to replace it)', autoUpdate: 'Automatic updates for users',
     autoUpdateHint: 'The app is uploaded to the server, and older copies are asked to update when opened',
@@ -2472,11 +2472,8 @@ function updateClose() {
   box.classList.remove('flex');
 }
 
-if ($('update-direct')) {
-  $('update-direct').addEventListener('click', function () {
-    updateClose();
-    if (bridge && bridge.installUpdate) bridge.installUpdate();
-  });
+if ($('update-site')) {
+  // the update happens on the site, in the phone's browser: the app downloads nothing itself
   $('update-site').addEventListener('click', function () {
     updateClose();
     if (bridge && bridge.openUrl) bridge.openUrl('https://mtapk.pages.dev');
