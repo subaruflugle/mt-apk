@@ -58,19 +58,23 @@ final class Updater {
                         url = known.optString("url", "");
                         if (url.length() == 0) url = null;
                     }
-                    int fromPage = latest > 0 ? 0 : tagFromPage();
-                    if (fromPage > 0) {
-                        latest = fromPage;
-                        url = DOWNLOAD + fromPage + "/mt-apk.apk";
-                    } else {
-                        JSONObject release = new JSONObject(new String(get(LATEST), "UTF-8"));
-                        latest = Integer.parseInt(release.getString("tag_name").replace("build-", ""));
-                        JSONArray assets = release.getJSONArray("assets");
-                        for (int i = 0; i < assets.length(); i++) {
-                            String asset = assets.getJSONObject(i).getString("browser_download_url");
-                            if (asset.endsWith(".apk")) {
-                                url = asset;
-                                break;
+                    // GitHub itself is asked only when our own worker cannot answer: the repo is
+                    // private now and a phone carries no key, so those answers come back empty
+                    if (latest <= 0 || url == null) {
+                        int fromPage = tagFromPage();
+                        if (fromPage > 0) {
+                            latest = fromPage;
+                            url = DOWNLOAD + fromPage + "/mt-apk.apk";
+                        } else {
+                            JSONObject release = new JSONObject(new String(get(LATEST), "UTF-8"));
+                            latest = Integer.parseInt(release.getString("tag_name").replace("build-", ""));
+                            JSONArray assets = release.getJSONArray("assets");
+                            for (int i = 0; i < assets.length(); i++) {
+                                String asset = assets.getJSONObject(i).getString("browser_download_url");
+                                if (asset.endsWith(".apk")) {
+                                    url = asset;
+                                    break;
+                                }
                             }
                         }
                     }
