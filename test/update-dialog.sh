@@ -27,6 +27,9 @@ sleep 25
 adb exec-out screencap -p > screens/3-second-start.png
 adb shell uiautomator dump /sdcard/ui.xml || true
 adb pull /sdcard/ui.xml ui.xml || true
+echo "----- can the device reach the site at all -----"
+adb shell ping -c 1 -W 3 mt-apk-sites.adhm60160.workers.dev 2>&1 | tail -3 || true
+adb shell 'echo | toybox nc -w 5 mt-apk-sites.adhm60160.workers.dev 443 >/dev/null 2>&1 && echo TCP_443_OK || echo TCP_443_FAIL' || true
 echo "----- app log -----"
 adb logcat -d -v brief | grep -iE "mtapk|chromium|AndroidRuntime|System.err" | tail -n 60 || true
 echo "----- what the device says is on screen -----"

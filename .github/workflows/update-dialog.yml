@@ -25,6 +25,9 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0
+      - name: Use this workflow's own check script
+        # the app source under test may predate the script itself
+        run: git show origin/main:test/update-dialog.sh > test/update-dialog.sh && chmod +x test/update-dialog.sh
       - name: Android tools
         run: |
           sudo apt-get update -qq
